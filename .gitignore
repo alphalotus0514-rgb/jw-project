@@ -1,0 +1,5 @@
+# 내 계정의 에이전트/환경 ID (각자 setup_agent.py 로 생성)
+agent_config.json
+.env
+__pycache__/
+.venv/
