@@ -1,0 +1,21 @@
+name: 디스코드 대화 기록
+
+on:
+  schedule:
+    - cron: "5 15 * * *"   # 매일 한국 시간 밤 12시 5분
+  workflow_dispatch: {}
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 디스코드 대화를 시트로 보내기
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
+        run: python discord-logger/fetch_discord.py
