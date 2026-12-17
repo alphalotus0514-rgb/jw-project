@@ -171,7 +171,7 @@ S.VT(160, 222, "정면도 – 열림 (1:25)", 52)
 # ---------------- dims closed ----------------
 S.LY("DIM"); S.LFAC(SC)
 yb1, yb2 = OY - 6.5, OY - 13.5
-pts = [-HW, 0, PAN_X0, PAN_X1, W, W + HW]
+pts = [0, PAN_X0, PAN_X1, W]
 for i in range(len(pts) - 1):
     S.DIMH(F1(pts[i], 0), F1(pts[i + 1], 0), yb1)
 S.DIMH(F1(-HW, 0), F1(W + HW, 0), yb2)
@@ -182,11 +182,11 @@ S.DIMV(F1(-HW, 0), F1(-HW, PIPE_H), F1(-HW, 0)[0] - 17, "<>* (각관)")
 # right: roller pitch chain
 xr = F1(W + HW, 0)[0] + 5
 S.DIMV(F1(W + HW, 0), F1(W + HW, ROLL_Y[0]), xr)
-S.DIMV(F1(W + HW, ROLL_Y[0]), F1(W + HW, ROLL_Y[1]), xr)
+S.DIMV(F1(W + HW, ROLL_Y[0]), F1(W + HW, ROLL_Y[1]), xr + 6.5)
 S.DIMV(F1(W + HW, ROLL_Y[1]), F1(W + HW, PAN_H), xr)
 # cylinder foot heights
-S.DIMV(F1(W + HW, 0), F1(W + HW, FOOT_Y[0]), xr + 6.5, "<>*")
-S.DIMV(F1(W + HW, FOOT_Y[0]), F1(W + HW, FOOT_Y[1]), xr + 6.5, "<>*")
+S.DIMV(F1(W + HW, 0), F1(W + HW, FOOT_Y[0]), xr + 13, "<>*")
+S.DIMV(F1(W + HW, FOOT_Y[0]), F1(W + HW, FOOT_Y[1]), xr + 13, "<>*")
 
 # ---------------- dims opened ----------------
 S.DIMV(F2(W + HW, 0), F2(W + HW, STROKE), F2(W + HW, 0)[0] + 5, "<> 스트로크*")
@@ -204,7 +204,7 @@ S.BAL(F1(1500, FOOT_Y[0]), 60, 8, 8)
 S.BAL(F1(CX + 60, FOOT_Y[1] + 20), 30, 10, 9)
 S.BAL(F1(CX + 30, 2700), 10, 12, 10)
 S.BAL(F1(700, 450), 30, 10, 11)
-S.BAL(F1(PLATE_O + SLOT_U, ROLL_Y[0] + 25), 25, 16, 12)
+S.BAL(F1(mir(PLATE_O + SLOT_U), ROLL_Y[0] + 25), 150, 14, 12)
 S.LY("TEXT")
 S.TX(F2(CX, 450), 2.6, "(문 열림: 판넬이 1000 위로)", 1)
 
@@ -242,7 +242,7 @@ S.DIMH(P(0, 50), P(W, 50), P(0, 50)[1] + 7)
 
 # ---------------- Detail A-A (1:2.5) ----------------
 SA = 3.0
-AX0, AY0 = 318.0, 236.0
+AX0, AY0 = 312.0, 236.0
 A = lambda X, Z: (AX0 + X / SA, AY0 + Z / SA)
 S.VT(278, 278, "A–A 단면 – 레일·롤러 (1:3)", 62)
 S.LY("OUTLINE")
@@ -296,25 +296,25 @@ S.LY("HIDDEN"); S.L(A(PLATE_O + SLOT_U - 4, -36), A(PLATE_O + SLOT_U - 4, 36)); 
 S.LY("DIM"); S.LFAC(SA)
 yd1 = A(0, -50)[1] - 7
 S.DIMH(A(0, -50), A(PIPE_W, -50), yd1)
-S.DIMH(A(PIPE_W, -21.2), A(APEX, 0), yd1, "21.2")
+S.DIMH(A(PIPE_W, -21.2), A(APEX, 0), yd1 - 7, "21.2")
 S.DIMH(A(APEX, 0), A(PLATE_O, -29.2), yd1)
 S.DIMH(A(PLATE_O, -29.2), A(BR_END, -29.2), yd1)
-S.DIMH(A(0, -50), A(PAN_X0, -25), yd1 - 7)
+S.DIMH(A(0, -50), A(PAN_X0, -25), yd1 - 14)
 S.DIMV(A(BR_END, -29.2), A(BR_END, 29.2), A(215, 0)[0] + 6)
 S.DIMV(A(0, -50), A(0, 50), A(-110, 0)[0] - 4)
 S.LY("DIM")
-S.LDR(A(APEX - 2, 8), 115, 18, 0, "L-30×30×3* (45°)")
-S.LDR(A(RC_X + 10, 15), 70, 14, 1, "V홈 캐스터 VA-NW65-R")
-S.LDR(A(WEB_I + 2, -26), -60, 12, 1, "롤러 브라켓 t3.2*")
-S.LDR(A(25, 50), 100, 10, 0, "□-100×50×2.3*")
-S.LDR(A(PLATE_O - 5, 13.5), 70, 26, 1, "M6 볼트·너트 (4곳)")
-S.LDR(A(200, 24.4), 120, 18, 0, "판넬 50T")
+S.LDR(A(APEX - 2, 8), 110, 18, 0, "L-30×30×3* (45°)")
+S.LDR(A(RC_X + 10, 15), 80, 22, 1, "V홈 캐스터 VA-NW65-R")
+S.LDR(A(BR_END - 5, -29.2), -60, 6, 1, "⑤ 브라켓")
+S.LDR(A(25, 50), 100, 8, 0, "□-100×50×2.3*")
+S.LDR(A(WEB_I + 2.5, -18.5), -100, 8, 0, "M6 (4곳)")
+S.LDR(A(205, 24.4), 75, 14, 1, "판넬 50T")
 
 # ---------------- parts list ----------------
 S.sheet = True; S.e("(setq *SHEET* T)")
 PX0, PX1 = 270.0, 410.0
 cols = [270, 277, 309, 352, 362, 410]
-top = 196.0
+top = 190.0
 rh = 5.0
 rows = [("번호", "품명", "규격", "수량", "비고"),
         ("1", "기존 H빔", "H-200×150 추정*", "2", "기존"),
@@ -362,7 +362,7 @@ for i, n in enumerate(notes):
     S.TX((272, 109.5 - i * 6.0), 2.1, n, 0)
 
 title_block(S, "자동문 레일 조립도", "유압 승강 자동문 / 레일·롤러 조립도", "SS275*", "1 SET", "도장*", "미산출", "1:25 (1:3)")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_레일_조립도", "DOOR-ASSY")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_레일_조립도_R1", "DOOR-ASSY")
 
 open("/tmp/scr/out/door_assy_src.lsp", "w", encoding="utf-8").write("\n".join(S.out) + "\n")
 preview(S, "/tmp/scr/out/assy_preview.png")

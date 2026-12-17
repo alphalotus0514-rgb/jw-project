@@ -115,8 +115,8 @@ class Sheet:
         self.e('(setq *lay* *lay0*) (setvar "CLAYER" *lay0*)')
         self.prims.append(("h", "해치", loops))
 
-    def VT(self, x, y, s, w=42):
-        self.LY("TEXT"); self.TX((x, y), 4.5, s, 0)
+    def VT(self, x, y, s, w=42, h=4.5):
+        self.LY("TEXT"); self.TX((x, y), h, s, 0)
         self.LY("THIN"); self.L((x, y - 4.0), (x + w, y - 4.0))
 
     def CENTERX(self, c, r):

@@ -9,7 +9,7 @@ T = 3.2
 
 S.LY("TEXT")
 S.TX((20, 280), 6.0, "유압 승강 자동문 제작 부품도", 0, bold=True)
-S.TX((20, 272.5), 2.8, "도번: 자동문 제작 부품도  /  REV 01", 0)
+S.TX((20, 273.5), 2.8, "도번: 자동문 제작 부품도  /  REV 01", 0)
 
 def iso(u, h, z, ox, oy, s):
     return (ox + s * 0.866025 * (u - z), oy + s * (h + 0.5 * (u + z)))
@@ -17,7 +17,7 @@ def iso(u, h, z, ox, oy, s):
 # ======================= ① bracket =======================
 BD, BW, BH = 55.0, 58.4, 100.0
 SU = 40.0
-S.VT(22, 268, "① 판넬 롤러 브라켓 (1:1) – 4EA  (약 0.4 kg)", 92)
+S.VT(22, 266, "① 판넬 롤러 브라켓 (1:1) – 4EA  (약 0.4 kg)", 92)
 # front view (flange face)
 B1 = lambda u, h: (34 + u, 156 + h)
 S.LY("OUTLINE"); S.RECT(*B1(0, 0), *B1(BD, BH))
@@ -54,7 +54,7 @@ S.DIMH(B2(-13.5, 17.5), B2(13.5, 17.5), B2(0, 0)[1] - 7)
 S.DIMH(B2(-BW / 2, 0), B2(BW / 2, 0), B2(0, 0)[1] - 14)
 S.DIMV(B2(13.5, 17.5), B2(13.5, 82.5), B2(BW / 2, 0)[0] + 6)
 S.DIMV(B2(BW / 2, 0), B2(13.5, 17.5), B2(BW / 2, 0)[0] + 6)
-S.LDR(B2(-13.5 + 2.5, 82.5 + 2.5), 120, 12, 0, "%%c7 (4곳)")
+S.LDR(B2(-13.5 - 2.5, 17.5 - 2.5), -135, 8, 0, "%%c7 (4곳)")
 # section B-B (through slot, seen from top)
 B3 = lambda u, z: (205 + u, 206 + z)
 S.LY("OUTLINE")
@@ -69,7 +69,7 @@ S.LY("DIM")
 S.DIMV(B3(BD, -BW / 2), B3(BD, BW / 2), B3(BD, 0)[0] + 12)
 S.DIMV(B3(BD, -BW / 2 + T), B3(BD, BW / 2 - T), B3(BD, 0)[0] + 5)
 S.DIMH(B3(0, -BW / 2), B3(T, -BW / 2), B3(0, -BW / 2)[1] - 6)
-S.LDR(B3(48, BW / 2 - 1), 60, 8, 1, "t3.2 절곡*")
+S.LDR(B3(48, BW / 2 - 1), 120, 10, 0, "t3.2 절곡*")
 # cutting plane marks on front view (h=25)
 S.LY("CENTER"); S.L(B1(-4, 25), B1(BD + 4, 25))
 S.LY("TEXT"); S.TX(B1(-8.5, 29), 3.5, "B", 1); S.TX(B1(BD + 8.5, 29), 3.5, "B", 1)
@@ -150,19 +150,19 @@ S.DIMH(C3(-29.2, CD), C3(29.2, CD), C3(0, CD)[1] + 6)
 S.DIMH(C3(-26, 0), C3(26, 0), C3(0, 0)[1] - 6)
 S.DIMV(C3(29.2, 0), C3(29.2, CD), C3(29.2, 0)[0] + 12)
 S.DIMV(C3(29.2, CD), C3(29.2, CD - 21.2), C3(29.2, 0)[0] + 5)
-S.LDR(C3(0, 2), -30, 10, 1, "판넬 50T (가상선)")
+S.LY("TEXT"); S.TX((C3(0, 0)[0], 26), 2.2, "판넬 50T (가상선)", 1)
 
 # ======================= ③ rod bridge (1:2) =======================
-S.VT(282, 277, "③ 로드 연결 브라켓 (1:2) – 1EA", 56)
+S.VT(282, 277, "③ 로드 연결 브라켓 (1:2)", 48, 3.5)
 S.TX((282, 266), 2.2, "t6  약 0.5 kg", 0) if False else None
-F3 = lambda x, y: (312 + x / 2.0, 205 + y / 2.0)
+F3 = lambda x, y: (318 + x / 2.0, 215 + y / 2.0)
 S.LY("OUTLINE")
 S.RECT(*F3(-50, 34), *F3(50, 40))
 S.RECT(*F3(-50, 0), *F3(-44, 34))
 S.RECT(*F3(44, 0), *F3(50, 34))
 S.LY("HIDDEN"); S.L(F3(-8.5, 34), F3(-8.5, 40)); S.L(F3(8.5, 34), F3(8.5, 40))
 S.LY("CENTER"); S.L(F3(0, 28), F3(0, 46))
-P3 = lambda x, z: (312 + x / 2.0, 245 + z / 2.0)
+P3 = lambda x, z: (318 + x / 2.0, 252 + z / 2.0)
 S.LY("OUTLINE"); S.RECT(*P3(-50, -29.2), *P3(50, 29.2)); S.CIR(P3(0, 0), 8.5 / 2.0)
 S.LY("HIDDEN"); S.L(P3(-44, -29.2), P3(-44, 29.2)); S.L(P3(44, -29.2), P3(44, 29.2))
 S.CENTERX(P3(0, 0), 7)
@@ -174,18 +174,19 @@ S.DIMH(F3(-50, 0), F3(-44, 0), F3(0, 0)[1] - 12)
 S.DIMV(P3(-50, -29.2), P3(-50, 29.2), P3(-50, 0)[0] - 5)
 S.LFAC(1.0)
 S.LDR(P3(3, 3), 45, 9, 1, "%%c17 (M16 로드)")
-S.LY("TEXT"); S.TX((282, 268), 2.2, "t6  /  약 0.5 kg", 0)
+S.LY("TEXT"); S.TX((342, 277), 2.2, "1EA / t6 / 약 0.5 kg", 0)
 
 # ======================= ④ cylinder mount plate (1:3) =======================
-S.VT(350, 277, "④ 실린더 고정판 (1:3) – 2EA", 54)
-F4 = lambda x, y: (380 + x / 3.0, 205 + y / 3.0)
+S.VT(290, 196, "④ 실린더 고정판 (1:3)", 44, 3.5)
+S.LY("TEXT"); S.TX((290, 187), 2.2, "2EA / t16 / 약 1.2 kg", 0)
+F4 = lambda x, y: (370 + x / 3.0, 160 + y / 3.0)
 S.LY("OUTLINE"); S.RECT(*F4(-60, -40), *F4(60, 40))
 for xo in (-23, 23):
     S.CIR(F4(xo, 0), 4.25 / 3.0 * 1.0 * 1)  # tap drill d8.5
     S.LY("THIN"); S.ARC(F4(xo, 0), 5.0 / 3.0, 0, 270); S.LY("OUTLINE")
     S.CENTERX(F4(xo, 0), 3)
     S.LY("OUTLINE")
-P4 = lambda x, z: (380 + x / 3.0, 236 + z / 3.0)
+P4 = lambda x, z: (370 + x / 3.0, 180 + z / 3.0)
 S.RECT(*P4(-60, 0), *P4(60, 16))
 S.LY("HIDDEN")
 for xo in (-23, 23):
@@ -196,7 +197,7 @@ S.DIMH(F4(-23, 0), F4(23, 0), F4(0, -40)[1] - 5, "<>*")
 S.DIMV(F4(-60, -40), F4(-60, 40), F4(-60, 0)[0] - 5)
 S.DIMV(P4(60, 0), P4(60, 16), P4(60, 0)[0] + 5)
 S.LFAC(1.0)
-S.LDR(F4(-23, 0), 125, 10, 0, "M10 탭* (2곳)")
+S.LDR(F4(23, 0), 30, 8, 1, "M10 탭*(2곳)")
 
 # ======================= NOTE =======================
 notes = [
@@ -216,8 +217,8 @@ S.LY("TEXT")
 for i, n in enumerate(notes):
     S.TX((272, 117 - i * 6.5), 2.1, n, 0)
 
-title_block(S, "자동문 제작 부품도", "유압 승강 자동문 / 제작 부품도 ①~④", "SS275*", "부품별", "도장*", "부품별", "1:1, 1:2, 1:3, 1:5")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_제작_부품도", "DOOR-PARTS")
+title_block(S, "자동문 제작 부품도", "유압 승강 자동문 / 제작 부품도 ①~④", "SS275*", "부품별", "도장*", "부품별", "1:1~1:5")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_제작_부품도_R1", "DOOR-PARTS")
 open("/tmp/scr/out/door_parts_src.lsp", "w", encoding="utf-8").write("\n".join(S.out) + "\n")
 preview(S, "/tmp/scr/out/parts_preview.png")
 print("ok", len(S.out))
