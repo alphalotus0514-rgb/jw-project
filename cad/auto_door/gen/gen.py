@@ -1,0 +1,335 @@
+# -*- coding: utf-8 -*-
+"""Generate AutoLISP for 자동문 조립도 + 부품도, and a matplotlib preview."""
+import math, sys
+
+COL = {"외형선": "k", "숨은선": "g", "중심선": "r", "가상선": "m", "치수선": "0.5", "문자": "c",
+       "가는선": "c", "해치": "0.6", "3D": "k", "3D가는선": "0.6", "도면틀": "r", "도면틀_굵게": "r",
+       "로고": "b", "로고2": "orange"}
+LW = {"외형선": 1.0, "도면틀_굵게": 1.0, "3D": 0.8}
+LMAP = {"OUTLINE": "외형선", "HIDDEN": "숨은선", "CENTER": "중심선", "PHANTOM": "가상선", "DIM": "치수선",
+        "TEXT": "문자", "THIN": "가는선", "HATCH": "해치", "ISO": "3D", "ISOTHIN": "3D가는선",
+        "LOGO": "로고", "LOGO2": "로고2"}
+
+
+class Sheet:
+    def __init__(self):
+        self.out = []      # lisp lines
+        self.prims = []    # preview primitives
+        self.lay = "외형선"
+        self.sheet = False
+        self.lfac = 1.0
+
+    def e(self, s):
+        self.out.append(s)
+
+    # ---- helpers ----
+    @staticmethod
+    def p(pt):
+        return "'(%.3f %.3f)" % (pt[0], pt[1])
+
+    def LY(self, n):
+        m = LMAP.get(n, n)
+        if self.sheet and n not in ("LOGO", "LOGO2", "TEXT"):
+            m = "도면틀_굵게" if n == "OUTLINE" else "도면틀"
+        self.lay = m
+        self.e('(LY "%s")' % n)
+
+    def L(self, a, b):
+        self.e("(L %s %s)" % (self.p(a), self.p(b)))
+        self.prims.append(("l", self.lay, [a, b]))
+
+    def PL(self, pts, closed=True):
+        self.e("(PL (list %s) %s)" % (" ".join(self.p(q) for q in pts), "T" if closed else "nil"))
+        self.prims.append(("l", self.lay, list(pts) + ([pts[0]] if closed else [])))
+
+    def RECT(self, x1, y1, x2, y2):
+        self.PL([(x1, y1), (x2, y1), (x2, y2), (x1, y2)])
+
+    def WIPE(self, pts):
+        self.e("(WIPE (list %s))" % " ".join(self.p(q) for q in pts))
+        self.prims.append(("w", self.lay, list(pts)))
+
+    def WRECT(self, x1, y1, x2, y2):
+        pts = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+        self.WIPE(pts)
+        self.PL(pts)
+
+    def CIR(self, c, r):
+        self.e("(CIR %s %.3f)" % (self.p(c), r))
+        self.prims.append(("c", self.lay, (c, r)))
+
+    def ARC(self, c, r, a0, a1):
+        self.e("(ARC %s %.3f %.3f %.3f)" % (self.p(c), r, a0, a1))
+        self.prims.append(("a", self.lay, (c, r, a0, a1)))
+
+    def TX(self, pt, h, s, j=0, bold=False):
+        self.e('(%s %s %.2f "%s" %d)' % ("TXB" if bold else "TX", self.p(pt), h, s, j))
+        self.prims.append(("t", self.lay, (pt, h, s, j)))
+
+    def LFAC(self, f):
+        if f != self.lfac:
+            self.e('(setvar "DIMLFAC" %.4f)' % f)
+            self.lfac = f
+
+    def _ov(self, ov):
+        return '"%s"' % ov if ov else "nil"
+
+    def DIMH(self, p1, p2, y, ov=None):
+        self.e("(DIMH %s %s %.3f %s)" % (self.p(p1), self.p(p2), y, self._ov(ov)))
+        v = abs(p2[0] - p1[0]) * self.lfac
+        self.prims.append(("dh", "치수선", (p1, p2, y, ov, v)))
+
+    def DIMV(self, p1, p2, x, ov=None):
+        self.e("(DIMV %s %s %.3f %s)" % (self.p(p1), self.p(p2), x, self._ov(ov)))
+        v = abs(p2[1] - p1[1]) * self.lfac
+        self.prims.append(("dv", "치수선", (p1, p2, x, ov, v)))
+
+    def LDR(self, pt, ang, ln, d, txt):
+        p2 = (pt[0] + ln * math.cos(math.radians(ang)), pt[1] + ln * math.sin(math.radians(ang)))
+        p3 = (p2[0] + (5 if d == 1 else -5), p2[1])
+        self.e('(LDR %s %s %s "%s")' % (self.p(pt), self.p(p2), self.p(p3), txt))
+        self.prims.append(("ld", "치수선", (pt, p2, p3, txt, d)))
+
+    def BAL(self, pt, ang, ln, num):
+        """balloon: leader line + circle with part number"""
+        c = (pt[0] + (ln + 3.2) * math.cos(math.radians(ang)), pt[1] + (ln + 3.2) * math.sin(math.radians(ang)))
+        p2 = (pt[0] + ln * math.cos(math.radians(ang)), pt[1] + ln * math.sin(math.radians(ang)))
+        self.LY("DIM"); self.L(pt, p2)
+        self.TRI_DOT(pt)
+        self.CIR(c, 3.2)
+        self.LY("TEXT"); self.TX(c, 2.6, str(num), 1)
+
+    def TRI_DOT(self, pt):
+        self.e("(DOT %s)" % self.p(pt))
+        self.prims.append(("c", self.lay, (pt, 0.5)))
+
+    def HATCH(self, loops, scale=0.5, ang=0):
+        """loops: list of point lists (closed); hatched with island detection."""
+        names = []
+        for i, pts in enumerate(loops):
+            self.PL(pts)
+            self.e("(setq h%d (entlast))" % i)
+            names.append("h%d" % i)
+        self.e('(setq *lay0* *lay*) (LY "HATCH")')
+        self.e('(command "_.-HATCH" "_P" "ANSI31" "%.2f" "%d" "_S" %s "" "")' % (scale, ang, " ".join(names)))
+        self.e('(setq *lay* *lay0*) (setvar "CLAYER" *lay0*)')
+        self.prims.append(("h", "해치", loops))
+
+    def VT(self, x, y, s, w=42, h=4.5):
+        self.LY("TEXT"); self.TX((x, y), h, s, 0)
+        self.LY("THIN"); self.L((x, y - 4.0), (x + w, y - 4.0))
+
+    def CENTERX(self, c, r):
+        self.LY("CENTER")
+        self.L((c[0] - r, c[1]), (c[0] + r, c[1]))
+        self.L((c[0], c[1] - r), (c[0], c[1] + r))
+
+    def SLOT(self, cx, cy, ln, w):
+        """horizontal obround slot, total length ln, width w"""
+        r = w / 2.0
+        a = cx - ln / 2.0 + r
+        b = cx + ln / 2.0 - r
+        self.L((a, cy - r), (b, cy - r)); self.L((a, cy + r), (b, cy + r))
+        self.ARC((b, cy), r, -90, 90); self.ARC((a, cy), r, 90, 270)
+
+    def HEX(self, c, af, ang0=30):
+        r = af / math.sqrt(3)
+        self.PL([(c[0] + r * math.cos(math.radians(ang0 + 60 * i)), c[1] + r * math.sin(math.radians(ang0 + 60 * i))) for i in range(6)])
+
+
+# ======================================================================
+def lisp_header(title):
+    return r'''
+;;; %s  (generated)
+(setvar "CMDECHO" 0) (setvar "OSMODE" 0) (setvar "INSUNITS" 4) (setvar "MEASUREMENT" 1)
+(setvar "BACKGROUNDPLOT" 0) (setvar "LUNITS" 2)
+(setq *lay* "0" *SHEET* nil)
+(defun L (a b) (entmake (list '(0 . "LINE") (cons 8 *lay*) (cons 10 a) (cons 11 b))))
+(defun PL (pts cl)
+  (entmake (append (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") (cons 8 *lay*)
+                         '(100 . "AcDbPolyline") (cons 90 (length pts)) (cons 70 (if cl 1 0)))
+                   (mapcar '(lambda (p) (cons 10 p)) pts))))
+(defun PLB2 (pb cl)
+  (entmake (append (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") (cons 8 *lay*)
+                         '(100 . "AcDbPolyline") (cons 90 (length pb)) (cons 70 (if cl 1 0)))
+                   (apply 'append (mapcar '(lambda (x) (list (cons 10 (car x)) (cons 42 (cadr x)))) pb)))))
+(defun RAD (d) (/ (* d pi) 180.0))
+(defun CIR (c r) (entmake (list '(0 . "CIRCLE") (cons 8 *lay*) (cons 10 c) (cons 40 r))))
+(defun ARC (c r a0 a1) (entmake (list '(0 . "ARC") (cons 8 *lay*) (cons 10 c) (cons 40 r) (cons 50 (RAD a0)) (cons 51 (RAD a1)))))
+(defun DOT (c) (entmake (list '(0 . "CIRCLE") (cons 8 *lay*) (cons 10 c) (cons 40 0.45))))
+(defun TX (pt h s j)
+  (entmake (list '(0 . "TEXT") (cons 8 *lay*) (cons 7 "OT_KOR") (cons 10 pt) (cons 11 pt)
+                 (cons 40 h) (cons 1 s) (cons 72 j) '(73 . 2))))
+(defun TXB (pt h s j)
+  (entmake (list '(0 . "TEXT") (cons 8 *lay*) (cons 7 "OT_KORB") (cons 10 pt) (cons 11 pt)
+                 (cons 40 h) (cons 1 s) (cons 72 j) '(73 . 2))))
+(defun RECT (x1 y1 x2 y2) (PL (list (list x1 y1) (list x2 y1) (list x2 y2) (list x1 y2)) T))
+(defun DIMH (p1 p2 y ov)
+  (command "_.DIMLINEAR" p1 p2 "_H") (if ov (command "_T" ov))
+  (command (list (/ (+ (car p1) (car p2)) 2.0) y)))
+(defun DIMV (p1 p2 x ov)
+  (command "_.DIMLINEAR" p1 p2 "_V") (if ov (command "_T" ov))
+  (command (list x (/ (+ (cadr p1) (cadr p2)) 2.0))))
+(defun LDR (pt p2 p3 txt) (command "_.LEADER" pt p2 p3 "" txt ""))
+;;; ===== ONE TOP standard layers / styles (2026-12-02) =====
+(setq *LMAP* '(("OUTLINE" . "외형선") ("OUT-S" . "외형선") ("HIDDEN" . "숨은선") ("HID" . "숨은선")
+               ("CENTER" . "중심선") ("PHANTOM" . "가상선") ("DIM" . "치수선") ("TEXT" . "문자")
+               ("THIN" . "가는선") ("HATCH" . "해치") ("ISO" . "3D") ("ISOTHIN" . "3D가는선")
+               ("LOGO" . "로고") ("LOGO2" . "로고2")))
+(defun LY (n / m)
+  (setq m (cdr (assoc n *LMAP*)))
+  (if (null m) (setq m n))
+  (if (and *SHEET* (not (member n '("LOGO" "LOGO2" "TEXT")))) (setq m (if (= n "OUTLINE") "도면틀_굵게" "도면틀")))
+  (setq *lay* m) (setvar "CLAYER" m))
+(command "_.-STYLE" "OT_KOR" "malgun.ttf" 0 1 0 "_N" "_N")
+(command "_.-STYLE" "OT_KORB" "malgunbd.ttf" 0 1 0 "_N" "_N")
+(foreach lt '("HIDDEN2" "CENTER2" "PHANTOM2")
+  (if (not (tblsearch "LTYPE" lt)) (command "_.-LINETYPE" "_L" lt "acadiso.lin" "")))
+(defun MKLAY (n c lw lt)
+  (command "_.-LAYER" "_M" n "_C" c "" "_LW" lw "") (if lt (command "_L" lt "")) (command ""))
+(MKLAY "외형선"      "7"  "0.50" nil)
+(MKLAY "숨은선"      "3"  "0.25" "HIDDEN2")
+(MKLAY "중심선"      "1"  "0.18" "CENTER2")
+(MKLAY "가상선"      "6"  "0.18" "PHANTOM2")
+(MKLAY "치수선"      "9"  "0.18" nil)
+(MKLAY "문자"        "4"  "0.25" nil)
+(MKLAY "가는선"      "4"  "0.18" nil)
+(MKLAY "해치"        "8"  "0.18" nil)
+(MKLAY "3D"          "7"  "0.35" nil)
+(MKLAY "3D가는선"    "8"  "0.18" nil)
+(MKLAY "도면틀"      "1"  "0.25" nil)
+(MKLAY "도면틀_굵게" "1"  "0.50" nil)
+(MKLAY "로고"        "5"  "0.25" nil)
+(MKLAY "로고2"       "30" "0.25" nil)
+(setvar "DIMCLRD" 0) (setvar "DIMCLRE" 0) (setvar "DIMCLRT" 4)
+;;; ===== end standard block =====
+(command "_.WIPEOUT" "_F" "_OFF")
+(setvar "DIMSCALE" 1.0) (setvar "DIMTXT" 3.0) (setvar "DIMASZ" 2.5) (setvar "DIMGAP" 0.8)
+(setvar "DIMEXO" 1.0) (setvar "DIMEXE" 1.5) (setvar "DIMDEC" 1) (setvar "DIMZIN" 8)
+(setvar "DIMTAD" 1) (setvar "DIMTIH" 0) (setvar "DIMTOH" 0) (setvar "DIMJUST" 0)
+(setvar "DIMTXSTY" "OT_KOR") (setvar "DIMDSEP" ".") (setvar "DIMATFIT" 3) (setvar "DIMTOL" 0)
+(setvar "DIMLFAC" 1.0) (setvar "DIMDLI" 7.0) (setvar "LTSCALE" 0.4)
+(command "_.-DIMSTYLE" "_S" "OT_PAPER")
+(defun WIPE (pts) (PL pts T) (command "_.WIPEOUT" "_P" (entlast) "_Y"))
+''' % title
+
+
+def title_block(S, dwgno, title, mat, qty, post, wt, scale, date="2026-12-17"):
+    e = S.e
+    S.sheet = True; e("(setq *SHEET* T)")
+    e(r'''(defun CELL (x1 y1 x2 y2 lab val vh)
+  (LY "THIN") (RECT x1 y1 x2 y2)
+  (LY "TEXT")
+  (TX (list (+ x1 1.5) (- y2 2.6)) 1.8 lab 0)
+  (TX (list (/ (+ x1 x2) 2.0) (- (/ (+ y1 y2) 2.0) 1.2)) vh val 1))
+(defun STAD (x1 x2 cy r) (PLB2 (list (list (list x1 (- cy r)) 0.0) (list (list x2 (- cy r)) 1.0)
+                                    (list (list x2 (+ cy r)) 0.0) (list (list x1 (+ cy r)) 1.0)) T))
+(LY "THIN") (RECT 0 0 420 297)
+(LY "OUTLINE") (RECT 10 10 410 287)
+(LY "THIN") (RECT 270 40 350 52)
+(LY "LOGO")
+(STAD 275 284 44.6 2.4) (setq lo (entlast))
+(STAD 275 284 44.6 1.4) (setq li (entlast))
+(command "_.-HATCH" "_P" "_S" "_S" lo li "" "")
+(LY "LOGO2") (RECT 276.2 47.3 278.8 49.8) (setq b1 (entlast))
+(RECT 279.8 47.3 283.2 50.2) (setq b2 (entlast))
+(command "_.-HATCH" "_P" "_S" "_S" b1 b2 "" "")
+(LY "TEXT") (TXB '(289 47.6) 3.6 "ONE TOP CONVEYOR" 0)
+(TX '(289 43.0) 2.0 "원탑콘베이어" 0)''')
+    e('(CELL 350 40 410 52 "도번 DWG NO." "%s" 3.0)' % dwgno)
+    e('(CELL 270 28 410 40 "도명 TITLE" "%s" 3.6)' % title)
+    e('(CELL 270 10 298 28 "재질" "%s" 2.8)' % mat)
+    e('(CELL 298 10 319 28 "수량" "%s" 3.0)' % qty)
+    e('(CELL 319 10 342 28 "후처리" "%s" 2.8)' % post)
+    e('(CELL 342 10 363 28 "중량" "%s" 3.0)' % wt)
+    e('(CELL 363 10 381 28 "척도" "%s" 2.2)' % scale)
+    e(r'''(LY "THIN") (RECT 381 10 410 28)
+(LY "TEXT") (TX '(382.5 25.4) 1.8 "투상법" 0)
+(LY "THIN")
+(PL '((384.5 14) (391 15.2) (391 18.8) (384.5 20)) T)
+(CIR '(400 17) 3.0) (CIR '(400 17) 1.6)
+(LY "TEXT") (TX '(395.5 11.8) 1.6 "제3각법" 1)
+(CELL 220 10 236 22 "작성" "" 3.0)
+(CELL 236 10 252 22 "검도" "" 3.0)''')
+    e('(CELL 252 10 270 22 "일자" "%s" 2.2)' % date)
+    e('(LY "OUTLINE") (RECT 270 10 410 52)')
+    S.sheet = False; e("(setq *SHEET* nil)")
+    # preview of frame
+    S.prims.append(("l", "도면틀", [(0, 0), (420, 0), (420, 297), (0, 297), (0, 0)]))
+    S.prims.append(("l", "도면틀_굵게", [(10, 10), (410, 10), (410, 287), (10, 287), (10, 10)]))
+    for r in [(270, 10, 410, 52), (270, 40, 350, 52), (350, 40, 410, 52), (270, 28, 410, 40), (220, 10, 270, 22)]:
+        x1, y1, x2, y2 = r
+        S.prims.append(("l", "도면틀", [(x1, y1), (x2, y1), (x2, y2), (x1, y2), (x1, y1)]))
+    S.prims.append(("t", "문자", ((289, 47.6), 3.6, "ONE TOP CONVEYOR", 0)))
+    S.prims.append(("t", "문자", ((340, 34), 3.6, title, 1)))
+    S.prims.append(("t", "문자", ((380, 46), 3.0, dwgno, 1)))
+    for x, v in [(284, mat), (308.5, qty), (330.5, post), (352.5, wt), (372, scale)]:
+        S.prims.append(("t", "문자", ((x, 18), 2.6, v, 1)))
+
+
+def save_plot(S, outb, tag):
+    S.e('(setvar "CLAYER" "0")')
+    S.e("(command \"_.ZOOM\" \"_W\" '(0 0) '(420 297))")
+    S.e('(setq OUTB "%s")' % outb)
+    S.e('(foreach fn (list (strcat OUTB ".dwg") (strcat OUTB ".pdf")) (if (findfile fn) (vl-file-delete fn)))')
+    S.e('(command "_.SAVEAS" "2018" (strcat OUTB ".dwg"))')
+    S.e("(command \"_.-PLOT\" \"_Y\" \"Model\" \"DWG To PDF.pc3\" \"ISO_full_bleed_A3_(420.00_x_297.00_MM)\" "
+        "\"_M\" \"_L\" \"_N\" \"_W\" '(0 0) '(420 297) \"1:1\" \"_C\" \"_Y\" \"monochrome.ctb\" \"_Y\" \"_A\" "
+        "(strcat OUTB \".pdf\") \"_N\" \"_Y\")")
+    S.e('(princ "\\nDONE-%s\\n")' % tag)
+    S.e("(princ)")
+
+
+# ======================================================================
+# preview
+def preview(S, fn):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Polygon, Circle, Arc
+    plt.rcParams["font.family"] = ["WenQuanYi Zen Hei", "DejaVu Sans"]
+    fig = plt.figure(figsize=(16.8, 11.88), dpi=100)
+    ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, 420); ax.set_ylim(0, 297); ax.set_aspect("equal"); ax.axis("off")
+    z = [1]
+    def zz():
+        z[0] += 1; return z[0]
+    for kind, lay, d in S.prims:
+        c = COL.get(lay, "k"); lw = LW.get(lay, 0.4)
+        ls = "--" if lay == "숨은선" else ("-." if lay in ("중심선", "가상선") else "-")
+        if kind == "l":
+            xs, ys = zip(*d); ax.plot(xs, ys, c, lw=lw, ls=ls, zorder=zz())
+        elif kind == "w":
+            ax.add_patch(Polygon(d, closed=True, fc="white", ec="none", zorder=zz()))
+        elif kind == "c":
+            ax.add_patch(Circle(d[0], d[1], fill=False, ec=c, lw=lw, ls=ls, zorder=zz()))
+        elif kind == "a":
+            (cx, r, a0, a1) = d
+            ax.add_patch(Arc(cx, 2 * r, 2 * r, theta1=a0, theta2=a1, ec=c, lw=lw, ls=ls, zorder=zz()))
+        elif kind == "t":
+            pt, h, s, j = d
+            ha = {0: "left", 1: "center", 2: "right"}[j]
+            ax.text(pt[0], pt[1], s.replace("%%c", "Ø").replace("%%d", "°").replace("%%p", "±"), fontsize=h * 2.0,
+                    ha=ha, va="center", color="tab:blue", zorder=zz())
+        elif kind == "h":
+            for lp in d:
+                ax.add_patch(Polygon(lp, closed=True, fc="none", ec="0.5", hatch="////", lw=0, zorder=zz()))
+        elif kind == "dh":
+            p1, p2, y, ov, v = d
+            for q in (p1, p2):
+                ax.plot([q[0], q[0]], [q[1], y + (1.5 if y > q[1] else -1.5)], "0.5", lw=0.3, zorder=zz())
+            ax.plot([p1[0], p2[0]], [y, y], "0.5", lw=0.3, zorder=zz())
+            t = (ov.replace("<>", "%g" % round(v, 1)) if ov else "%g" % round(v, 1)).replace("%%c", "Ø")
+            ax.text((p1[0] + p2[0]) / 2, y + 0.8, t, fontsize=6, ha="center", va="bottom", color="tab:blue", zorder=zz())
+        elif kind == "dv":
+            p1, p2, x, ov, v = d
+            for q in (p1, p2):
+                ax.plot([q[0], x + (1.5 if x > q[0] else -1.5)], [q[1], q[1]], "0.5", lw=0.3, zorder=zz())
+            ax.plot([x, x], [p1[1], p2[1]], "0.5", lw=0.3, zorder=zz())
+            t = (ov.replace("<>", "%g" % round(v, 1)) if ov else "%g" % round(v, 1)).replace("%%c", "Ø")
+            ax.text(x - 0.8, (p1[1] + p2[1]) / 2, t, fontsize=6, ha="right", va="center", rotation=90, color="tab:blue", zorder=zz())
+        elif kind == "ld":
+            pt, p2, p3, txt, dd = d
+            ax.plot([pt[0], p2[0], p3[0]], [pt[1], p2[1], p3[1]], "0.5", lw=0.4, zorder=zz())
+            ax.text(p3[0] + (0.8 if dd == 1 else -0.8), p3[1] + 0.6, txt.replace("%%c", "Ø"), fontsize=5.2,
+                    ha="left" if dd == 1 else "right", va="bottom", color="tab:blue", zorder=zz())
+    fig.savefig(fn, facecolor="white")
