@@ -9,7 +9,7 @@ S.e(lisp_header("자동문 레일 조립도 (A3)"))
 # ---------------- model data (mm, floor Y=0, X=0 at left H flange tip) ----------------
 W = 2060.0            # clear between H flange tips
 HW = 150.0            # H flange width (front view)
-HTOP = 3450.0         # H drawn height (existing, continues)
+HTOP = 3000.0         # existing H height (user confirmed)
 PIPE_W, PIPE_H = 50.0, 3350.0
 APEX = 50.0 + 21.2    # rail angle apex X
 RAIL_L = 2000.0
@@ -61,7 +61,7 @@ def front_view(ox, oy, sc, lift, opened_label=False, dims=True, cut=False):
         # break line at top (zigzag)
         a, b = F(x0, HTOP), F(x1, HTOP)
         m = (a[0] + b[0]) / 2
-        S.LY("THIN"); S.PL([(a[0] - 1, a[1]), (m - 1, a[1]), (m - 0.3, a[1] + 1.5), (m + 0.3, a[1] - 1.5), (m + 1, a[1]), (b[0] + 1, b[1])], False)
+        S.L(a, b)
         S.LY("HIDDEN")
         wc = (x0 + x1) / 2
         S.L(F(wc - 4.5, 0), F(wc - 4.5, HTOP)); S.L(F(wc + 4.5, 0), F(wc + 4.5, HTOP))
@@ -187,9 +187,10 @@ S.DIMV(F1(W + HW, ROLL_Y[1]), F1(W + HW, PAN_H), xr)
 # cylinder foot heights
 S.DIMV(F1(W + HW, 0), F1(W + HW, FOOT_Y[0]), xr + 13, "<>*")
 S.DIMV(F1(W + HW, FOOT_Y[0]), F1(W + HW, FOOT_Y[1]), xr + 13, "<>*")
+S.DIMV(F1(W + HW, 0), F1(W + HW, HTOP), xr + 19.5, "<> (기존 H빔)")
 
 # ---------------- dims opened ----------------
-S.DIMV(F2(W + HW, 0), F2(W + HW, STROKE), F2(W + HW, 0)[0] + 5, "<> 스트로크*")
+S.DIMV(F2(W + HW, 0), F2(W + HW, STROKE), F2(W + HW, 0)[0] + 5, "<> 스트로크")
 S.DIMV(F2(W + HW, STROKE), F2(W + HW, STROKE + PAN_H), F2(W + HW, 0)[0] + 5)
 
 # ---------------- balloons (closed view) ----------------
@@ -326,7 +327,7 @@ rows = [("번호", "품명", "규격", "수량", "비고"),
         ("7", "로드 연결 브라켓", "t6 (부품도 ③)", "1", "⑥에 용접"),
         ("8", "가로보", "□-50×50×2.3*  L2060", "2", "각관 앞면 용접"),
         ("9", "실린더 고정판", "t16* 120×80 (④)", "2", "⑧에 용접"),
-        ("10", "유압 실린더", "Ø40×1000ST LB형*", "1", "구매품"),
+        ("10", "유압 실린더", "DHC-140H-LB40C-B1000-AB", "1", "구매품"),
         ("11", "샌드위치 판넬", "50T  1760×1000*", "1", "현장 재단"),
         ("12", "관통 볼트", "M8×75 + 큰 와셔·너트", "12", "⑤ 8개 + ⑥ 4개"),
         ("13", "캐스터 볼트", "M6×20 + 너트", "16", "④ 고정")]
@@ -350,9 +351,9 @@ notes = [
     "3. 레일 앵글(3)은 모서리가 롤러 V홈에 들어가게 45°로 용접, 좌우 평행 ±1.",
     "4. 브라켓(5) 장공 10×20으로 롤러를 레일에 붙인 뒤 M8 관통볼트 고정.",
     "5. 판넬 볼트는 큰 와셔 사용, 판넬 찌그러지지 않게 적당히 조임.",
-    "6. 실린더 스트로크 1000*, 유압 릴리프 낮게 설정 (문 끼임 시 판넬 보호).",
+    "6. 실린더 DHC-140H-LB40C-B1000-AB (스트로크 1000), 릴리프 낮게 설정.",
     "7. 실린더 풋 구멍 치수는 실린더 사양서 확인 후 고정판(9) 가공.",
-    "8. 가로보·실린더 높이는 H빔이 3350 이상이라는 가정* (현장 확인).",
+    "8. 각관(2)은 H빔(3000) 위로 350 올려 위쪽 가로보·실린더 고정.",
     "9. 기준 파일: 자동문 제작건.dwg (사장님 스케치)  /  REV 01",
 ]
 S.LY("TEXT"); S.TX((272, 117), 3.0, "NOTE", 0)
@@ -362,7 +363,7 @@ for i, n in enumerate(notes):
     S.TX((272, 109.5 - i * 6.0), 2.1, n, 0)
 
 title_block(S, "자동문 레일 조립도", "유압 승강 자동문 / 레일·롤러 조립도", "SS275*", "1 SET", "도장*", "미산출", "1:25 (1:3)")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_레일_조립도_R2", "DOOR-ASSY")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_레일_조립도_R3", "DOOR-ASSY")
 
 open("/tmp/scr/out/door_assy_src.lsp", "w", encoding="utf-8").write("\n".join(S.out) + "\n")
 preview(S, "/tmp/scr/out/assy_preview.png")
