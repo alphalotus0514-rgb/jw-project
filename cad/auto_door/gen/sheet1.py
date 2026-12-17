@@ -10,7 +10,7 @@ S.e(lisp_header("자동문 레일 조립도 (A3)"))
 W = 2060.0            # clear between H flange tips
 HW = 150.0            # H flange width (front view)
 HTOP = 3000.0         # existing H height (user confirmed)
-PIPE_W, PIPE_H = 50.0, 3350.0
+PIPE_W, PIPE_H = 50.0, 3300.0
 APEX = 50.0 + 21.2    # rail angle apex X
 RAIL_L = 2000.0
 RC_X = APEX + 22.5    # roller centre X = 93.7
@@ -26,11 +26,14 @@ SLOT_U = 40.0         # slot centre from web outer
 CAP_L, CAP_D, T = 1000.0, 40.0, 3.2
 CX = W / 2.0          # 1030
 BRG_W, BRG_H, BRG_T = 100.0, 40.0, 6.0
-ROD_D = 22.0
-CYL_W = 68.0
+ROD_D = 18.0
+CYL_W = 65.0
 STROKE = 1000.0
-CYL_BOT = 2100.0
-CYL_LEN = 1231.0
+TIP0 = 1003.2 + 25.0          # rod thread tip, door closed
+BODY_BOT = TIP0 + STROKE + 55.0  # rod-side cover face 2083.2
+CYL_BOT = BODY_BOT - 45.0       # foot outer end
+CYL_LEN = 1231.0                # foot outer to outer (maker dwg)
+BODY_L = 1141.0
 FOOT_OFF = 13.0
 XB = 50.0             # crossbeam size
 FOOT_Y = (CYL_BOT + FOOT_OFF, CYL_BOT + CYL_LEN - FOOT_OFF)   # 2113, 3318
@@ -85,18 +88,16 @@ def front_view(ox, oy, sc, lift, opened_label=False, dims=True, cut=False):
     # rod bridge
     by = dy + PAN_H + T
     S.LY("OUTLINE")
-    R(CX - BRG_W / 2, by, CX - BRG_W / 2 + BRG_T, by + BRG_H - BRG_T)
-    R(CX + BRG_W / 2 - BRG_T, by, CX + BRG_W / 2, by + BRG_H - BRG_T)
-    R(CX - BRG_W / 2, by + BRG_H - BRG_T, CX + BRG_W / 2, by + BRG_H)
-    # nuts (M16, across corners 27.7, height 13)
-    R(CX - 13.85, by + BRG_H - BRG_T - 13, CX + 13.85, by + BRG_H - BRG_T)
-    R(CX - 13.85, by + BRG_H, CX + 13.85, by + BRG_H + 13)
-    R(CX - 13.85, by + BRG_H + 13, CX + 13.85, by + BRG_H + 26)
-    rod_y0 = by + BRG_H + 26 + 5     # rod dia starts above lock nuts
-    # thread
-    S.LY("OUTLINE"); S.L(F(CX - 8, by + BRG_H - BRG_T - 18), F(CX - 8, rod_y0)); S.L(F(CX + 8, by + BRG_H - BRG_T - 18), F(CX + 8, rod_y0))
+    R(CX - BRG_W / 2, by, CX - BRG_W / 2 + BRG_T, by + 24)
+    R(CX + BRG_W / 2 - BRG_T, by, CX + BRG_W / 2, by + 24)
+    R(CX - BRG_W / 2, by + 24, CX + BRG_W / 2, by + BRG_H)
+    # thin lock nut M16x1.5 (h8)
+    R(CX - 13.85, by + BRG_H, CX + 13.85, by + BRG_H + 8)
+    rod_y0 = by + 50.0               # rod dia starts (thread 25)
+    S.LY("HIDDEN"); S.L(F(CX - 8, by + 25), F(CX - 8, by + BRG_H)); S.L(F(CX + 8, by + 25), F(CX + 8, by + BRG_H))
+    S.LY("OUTLINE"); S.L(F(CX - 8, by + BRG_H + 8), F(CX - 8, rod_y0)); S.L(F(CX + 8, by + BRG_H + 8), F(CX + 8, rod_y0))
     # rod
-    S.LY("OUTLINE"); S.L(F(CX - ROD_D / 2, rod_y0), F(CX - ROD_D / 2, CYL_BOT)); S.L(F(CX + ROD_D / 2, rod_y0), F(CX + ROD_D / 2, CYL_BOT))
+    S.LY("OUTLINE"); S.L(F(CX - ROD_D / 2, rod_y0), F(CX - ROD_D / 2, BODY_BOT)); S.L(F(CX + ROD_D / 2, rod_y0), F(CX + ROD_D / 2, BODY_BOT))
     S.L(F(CX - ROD_D / 2, rod_y0), F(CX + ROD_D / 2, rod_y0))
     # brackets + casters
     for ry in ROLL_Y:
@@ -126,13 +127,12 @@ def front_view(ox, oy, sc, lift, opened_label=False, dims=True, cut=False):
             S.CENTERX(F(fx(RC_X), yy), 37 / sc)
     # cylinder + mount plates + crossbeams
     S.LY("OUTLINE")
-    R(CX - CYL_W / 2, CYL_BOT, CX + CYL_W / 2, CYL_BOT + CYL_LEN)
-    R(CX - 45, CYL_BOT, CX + 45, CYL_BOT + 26)
-    R(CX - 45, CYL_BOT + CYL_LEN - 26, CX + 45, CYL_BOT + CYL_LEN)
+    R(CX - CYL_W / 2, BODY_BOT, CX + CYL_W / 2, BODY_BOT + BODY_L)
+    R(CX - 34.5, CYL_BOT, CX + 34.5, BODY_BOT)
+    R(CX - 34.5, BODY_BOT + BODY_L, CX + 34.5, CYL_BOT + CYL_LEN)
     S.LY("CENTER"); S.L(F(CX, CYL_BOT - 60), F(CX, CYL_BOT + CYL_LEN + 60))
     for fy in FOOT_Y:
         S.LY("OUTLINE"); R(CX - 60, fy - 40, CX + 60, fy + 40, wipe=True)
-        R(CX - 45, fy - 13, CX + 45, fy + 13)
         S.LY("OUTLINE"); R(0, fy - XB / 2, W, fy + XB / 2, wipe=True)
         S.LY("HIDDEN")
         for xo in (-23, 23):
@@ -178,15 +178,15 @@ S.DIMH(F1(-HW, 0), F1(W + HW, 0), yb2)
 # left heights
 S.DIMV(F1(-HW, 0), F1(-HW, PAN_H), F1(-HW, 0)[0] - 4)
 S.DIMV(F1(-HW, 0), F1(-HW, RAIL_L), F1(-HW, 0)[0] - 10.5, "<> (레일)")
-S.DIMV(F1(-HW, 0), F1(-HW, PIPE_H), F1(-HW, 0)[0] - 17, "<>* (각관)")
+S.DIMV(F1(-HW, 0), F1(-HW, PIPE_H), F1(-HW, 0)[0] - 17, "<> (각관)")
 # right: roller pitch chain
 xr = F1(W + HW, 0)[0] + 5
 S.DIMV(F1(W + HW, 0), F1(W + HW, ROLL_Y[0]), xr)
 S.DIMV(F1(W + HW, ROLL_Y[0]), F1(W + HW, ROLL_Y[1]), xr + 6.5)
 S.DIMV(F1(W + HW, ROLL_Y[1]), F1(W + HW, PAN_H), xr)
 # cylinder foot heights
-S.DIMV(F1(W + HW, 0), F1(W + HW, FOOT_Y[0]), xr + 13, "<>*")
-S.DIMV(F1(W + HW, FOOT_Y[0]), F1(W + HW, FOOT_Y[1]), xr + 13, "<>*")
+S.DIMV(F1(W + HW, 0), F1(W + HW, FOOT_Y[0]), xr + 13)
+S.DIMV(F1(W + HW, FOOT_Y[0]), F1(W + HW, FOOT_Y[1]), xr + 13)
 S.DIMV(F1(W + HW, 0), F1(W + HW, HTOP), xr + 19.5, "<> (기존 H빔)")
 
 # ---------------- dims opened ----------------
@@ -231,8 +231,9 @@ for s in (0, 1):
     xs = sorted([fx(RC_X - 32.5), fx(RC_X + 32.5)]); PR(xs[0], -15, xs[1], 15)
 PR(PAN_X0, -25, PAN_X1, 25)
 PR(CX - CAP_L / 2, -29.2, CX + CAP_L / 2, 29.2, wipe=True)
-PR(CX - 60, -50, CX + 60, -34, wipe=True)
-PR(CX - CYL_W / 2, -34, CX + CYL_W / 2, 34, wipe=True)
+PR(CX - 60, -50, CX + 60, -42, wipe=True)
+PR(CX - 34.5, -42, CX + 34.5, -34, wipe=True)
+PR(CX - CYL_W / 2, 1 - 32.5, CX + CYL_W / 2, 1 + 32.5, wipe=True)
 PR(0, -100, W, -50, wipe=True)
 S.LY("TEXT"); S.TX(P(CX + 250, -180), 2.2, "가로보 (앞쪽)", 0)
 S.LY("DIM"); S.L(P(CX + 245, -170), P(CX + 200, -100))
@@ -319,14 +320,14 @@ top = 190.0
 rh = 5.0
 rows = [("번호", "품명", "규격", "수량", "비고"),
         ("1", "기존 H빔", "H-200×150 추정*", "2", "기존"),
-        ("2", "레일 기둥 각관", "□-100×50×2.3*  L3350*", "2", "H빔 플랜지에 용접"),
+        ("2", "레일 기둥 각관", "□-100×50×2.3*  L3300", "2", "H빔 플랜지에 용접"),
         ("3", "레일 앵글", "L-30×30×3*  L2000", "2", "각관에 45° 용접"),
         ("4", "V홈 휠 캐스터", "VA-NW65-R", "4", "구매품"),
         ("5", "판넬 롤러 브라켓", "t3.2 절곡 (부품도 ①)", "4", "제작"),
         ("6", "판넬 상부 캡 채널", "t3.2 절곡 L1000 (②)", "1", "제작"),
-        ("7", "로드 연결 브라켓", "t6 (부품도 ③)", "1", "⑥에 용접"),
+        ("7", "로드 연결 브라켓", "t16+t6 (부품도 ③)", "1", "⑥에 용접"),
         ("8", "가로보", "□-50×50×2.3*  L2060", "2", "각관 앞면 용접"),
-        ("9", "실린더 고정판", "t16* 120×80 (④)", "2", "⑧에 용접"),
+        ("9", "실린더 고정판", "t8 120×80 (④)", "2", "⑧에 용접"),
         ("10", "유압 실린더", "DHC-140H-LB40C-B1000-AB", "1", "구매품"),
         ("11", "샌드위치 판넬", "50T  1760×1000*", "1", "현장 재단"),
         ("12", "관통 볼트", "M8×75 + 큰 와셔·너트", "12", "⑤ 8개 + ⑥ 4개"),
@@ -352,18 +353,20 @@ notes = [
     "4. 브라켓(5) 장공 10×20으로 롤러를 레일에 붙인 뒤 M8 관통볼트 고정.",
     "5. 판넬 볼트는 큰 와셔 사용, 판넬 찌그러지지 않게 적당히 조임.",
     "6. 실린더 DHC-140H-LB40C-B1000-AB (스트로크 1000), 릴리프 낮게 설정.",
-    "7. 실린더 풋 구멍 치수는 실린더 사양서 확인 후 고정판(9) 가공.",
-    "8. 각관(2)은 H빔(3000) 위로 350 올려 위쪽 가로보·실린더 고정.",
+    "7. 로드 끝 M16×1.5(나사 25)는 ③ 탭에 15 넣고 얇은 너트로 고정.",
+    "   (실린더·레일이 어긋나 뻑뻑하면 플로팅 조인트 M16×1.5로 교체)",
+    "   풋 Ø11 4곳(46, 1205) → 고정판(9) M10 탭. 실린더 중심 1 앞(무시).",
+    "8. 각관(2)은 H빔(3000) 위로 300 올려 위쪽 가로보·실린더 고정.",
     "9. 기준 파일: 자동문 제작건.dwg (사장님 스케치)  /  REV 01",
 ]
 S.LY("TEXT"); S.TX((272, 117), 3.0, "NOTE", 0)
 S.LY("THIN"); S.L((270, 114), (410, 114))
 S.LY("TEXT")
 for i, n in enumerate(notes):
-    S.TX((272, 109.5 - i * 6.0), 2.1, n, 0)
+    S.TX((272, 110 - i * 4.9), 2.0, n, 0)
 
 title_block(S, "자동문 레일 조립도", "유압 승강 자동문 / 레일·롤러 조립도", "SS275*", "1 SET", "도장*", "미산출", "1:25 (1:3)")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_레일_조립도_R3", "DOOR-ASSY")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_레일_조립도_R4", "DOOR-ASSY")
 
 open("/tmp/scr/out/door_assy_src.lsp", "w", encoding="utf-8").write("\n".join(S.out) + "\n")
 preview(S, "/tmp/scr/out/assy_preview.png")
