@@ -171,7 +171,7 @@ S.VT(160, 222, "정면도 – 열림 (1:25)", 52)
 # ---------------- dims closed ----------------
 S.LY("DIM"); S.LFAC(SC)
 yb1, yb2 = OY - 6.5, OY - 13.5
-pts = [0, PAN_X0, PAN_X1, W]
+pts = [0, PAN_X0, PAN_X1]
 for i in range(len(pts) - 1):
     S.DIMH(F1(pts[i], 0), F1(pts[i + 1], 0), yb1)
 S.DIMH(F1(-HW, 0), F1(W + HW, 0), yb2)
@@ -362,7 +362,7 @@ for i, n in enumerate(notes):
     S.TX((272, 109.5 - i * 6.0), 2.1, n, 0)
 
 title_block(S, "자동문 레일 조립도", "유압 승강 자동문 / 레일·롤러 조립도", "SS275*", "1 SET", "도장*", "미산출", "1:25 (1:3)")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_레일_조립도_R1", "DOOR-ASSY")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_레일_조립도_R2", "DOOR-ASSY")
 
 open("/tmp/scr/out/door_assy_src.lsp", "w", encoding="utf-8").write("\n".join(S.out) + "\n")
 preview(S, "/tmp/scr/out/assy_preview.png")

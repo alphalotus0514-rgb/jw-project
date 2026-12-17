@@ -132,7 +132,7 @@ for hx in HX + (CL,):
 S.DIMH(C2(0, 0), C2(CL, 0), yb - 7)
 S.LFAC(1.0)
 S.LDR(C2(900, CD - 21.2), 50, 8, 1, "%%c10 앞·뒤 관통 (4곳)")
-S.LDR(C2(CL / 2, CD), 70, 8, 1, "③ 용접 자리 (중앙)")
+S.LDR(C2(CL / 2, CD), 20, 10, 1, "③ 용접 자리 (중앙)")
 S.LY("CENTER"); S.L(C2(250, 0), C2(250, CD + 12))
 S.LY("TEXT"); S.TX((C2(250, 0)[0] - 3, C2(0, CD)[1] + 5), 3.5, "C", 1)
 # section C-C (1:1)
@@ -173,7 +173,7 @@ S.DIMV(F3(50, 34), F3(50, 40), F3(50, 0)[0] + 4)
 S.DIMH(F3(-50, 0), F3(-44, 0), F3(0, 0)[1] - 12)
 S.DIMV(P3(-50, -29.2), P3(-50, 29.2), P3(-50, 0)[0] - 5)
 S.LFAC(1.0)
-S.LDR(P3(3, 3), 45, 9, 1, "%%c17 (M16 로드)")
+S.LDR(P3(3, -3), -15, 26, 1, "%%c17 (M16 로드)")
 S.LY("TEXT"); S.TX((342, 277), 2.2, "1EA / t6 / 약 0.5 kg", 0)
 
 # ======================= ④ cylinder mount plate (1:3) =======================
@@ -194,10 +194,10 @@ for xo in (-23, 23):
 S.LY("DIM"); S.LFAC(3.0)
 S.DIMH(F4(-60, -40), F4(60, -40), F4(0, -40)[1] - 12)
 S.DIMH(F4(-23, 0), F4(23, 0), F4(0, -40)[1] - 5, "<>*")
-S.DIMV(F4(-60, -40), F4(-60, 40), F4(-60, 0)[0] - 5)
+S.DIMV(F4(60, -40), F4(60, 40), F4(60, 0)[0] + 5)
 S.DIMV(P4(60, 0), P4(60, 16), P4(60, 0)[0] + 5)
 S.LFAC(1.0)
-S.LDR(F4(23, 0), 30, 8, 1, "M10 탭*(2곳)")
+S.LDR(F4(-23, 0), 210, 8, 0, "M10 탭* (2곳)")
 
 # ======================= NOTE =======================
 notes = [
@@ -218,7 +218,7 @@ for i, n in enumerate(notes):
     S.TX((272, 117 - i * 6.5), 2.1, n, 0)
 
 title_block(S, "자동문 제작 부품도", "유압 승강 자동문 / 제작 부품도 ①~④", "SS275*", "부품별", "도장*", "부품별", "1:1~1:5")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_제작_부품도_R1", "DOOR-PARTS")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/자동문_제작_부품도_R2", "DOOR-PARTS")
 open("/tmp/scr/out/door_parts_src.lsp", "w", encoding="utf-8").write("\n".join(S.out) + "\n")
 preview(S, "/tmp/scr/out/parts_preview.png")
 print("ok", len(S.out))
