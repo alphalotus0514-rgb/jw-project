@@ -11,18 +11,20 @@ def line(A, *p):
 
 # ---------- 기준 치수 ----------
 W, T = 215.0, 2.3
-D = 150.0            # 몸체 깊이* (배출부 사진 비율로 추정)
+D = 160.0            # 몸체 깊이* (배출부 사진 비율로 추정)
 SH = 1100.0          # 베어링 센터
 ANG = math.radians(60); c60, s60 = math.cos(ANG), math.sin(ANG)
 G0, GL = 115.0, 2300.0
 P = 38.1; Z = 7; PCD = P / math.sin(math.pi / Z)
 SPC = 168.0
 def xi(y, off): return (off - c60 * y) / s60      # 경사면에서 off 만큼 떨어진 선의 x
-HB, HT = SH - D / 2, SH + D / 2
+HB = 800 + 240 * s60      # 다리발: 경사 위쪽 끝에서 240 내려온 곳의 높이가 800
+HT = HB + D
+M = SH - HB              # 바닥판에서 축·체인 중심까지
 XE = xi(HT, D) - 420                               # 배출 끝*
 XS = XE + 100                                      # 축 위치*
 XT = G0 + GL                                       # 꼬리쪽 끝
-LM = (xi(SH, D/2) - XS) + math.hypot(xi(D/2, D/2) - xi(SH, D/2), SH - D/2) + (XT - xi(D/2, D/2))
+LM = (xi(SH, M) - XS) + math.hypot(xi(M, M) - xi(SH, M), SH - M) + (XT - xi(M, M))
 CH = 2 * LM + math.pi * PCD
 NL = 2 * math.ceil(CH / P / 2)
 print("PCD %.1f chain %.0f mm links %d" % (PCD, CH, NL))
@@ -43,10 +45,13 @@ S.L(A(-1000, 0), A(0, 0))
 # 받침대 (기존, 가상선)
 S.LY("PHANTOM")
 xs = xi(800, 0)
-line(A, (xs, 800), (xs, 110)); line(A, (xs-240, HB), (xs-240, 110)); line(A, (xs-240, 800), (xs, 800))
-line(A, (xs-290, 110), (xs+50, 110), (xs+50, 98), (xs-290, 98), (xs-290, 110))
-for q in (xs-250, xs+10): S.CIR(A(q, 42), 40/15)
-S.DIMH(A(xs-240, 800), A(xs, 800), A(0, 690)[1])
+LW = 150.0           # 다리발 폭*
+line(A, (xs, 800), (xs, 110)); line(A, (xs+LW, 800-LW*math.tan(ANG)), (xs+LW, 110))
+line(A, (xs-60, 110), (xs+LW+60, 110), (xs+LW+60, 98), (xs-60, 98), (xs-60, 110))
+for q in (xs-20, xs+LW+20): S.CIR(A(q, 42), 40/15)
+S.DIMA(A(xs, 800), A(xi(HB, 0), HB), 5)
+S.DIMH(A(xs, 250), A(xs+LW, 250), A(0, 250)[1], "<>*")
+
 # 새 커버: 배출부·경사부 40, 하부 가이드 50
 S.LY("OUTLINE")
 cv = [(XE, HT), (XE, HT+40), (xi(HT+40, D+40), HT+40), (xi(D+40, D+40), D+40), (G0, D+40), (G0, D), (xi(D, D), D), (xi(HT, D), HT)]
@@ -60,25 +65,25 @@ S.LY("PHANTOM"); S.PL([A(XE+80, HT+80), A(XE+80, HT+210), A(XE+360, HT+210), A(X
 r = PCD/2
 S.LY("CENTER")
 for s in (1, -1):
-    o = D/2 + s*r
+    o = M + s*r
     line(A, (XS, SH+s*r), (xi(SH+s*r, o), SH+s*r), (xi(o, o), o), (XT, o))
-S.CIR(A(XS, SH), r/15); S.CIR(A(XT, D/2), r/15)
-S.CENTERX(A(XS, SH), 7); S.CENTERX(A(XT, D/2), 7)
+S.CIR(A(XS, SH), r/15); S.CIR(A(XT, M), r/15)
+S.CENTERX(A(XS, SH), 7); S.CENTERX(A(XT, M), 7)
 # 베어링 UCT205
 S.LY("OUTLINE")
 S.PL([A(XS-46, SH-44.5), A(XS+51, SH-44.5), A(XS+51, SH+44.5), A(XS-46, SH+44.5)]); S.CIR(A(XS, SH), 12.5/15)
 # 치수
 FL = 0
 S.DIMV(A(XS, 0), A(XS, SH), 18)
-S.DIMV(A(xs, 0), A(xs, 800), A(xs+110, 0)[0])
+S.DIMV(A(xs, 0), A(xs, 800), A(xs-75, 0)[0])
 S.DIMV(A(XE, HT), A(XE, HT+40), 27)
 S.DIMV(A(XT, D), A(XT, D+50), 264.5)
 S.DIMV(A(2100, 0), A(2100, D), A(2100, 0)[0], "<>*")
 S.DIMH(A(G0, 0), A(XT, 0), 151)
 # 경사 각도 / 경사부 폭
 S.LY("DIM"); S.ARC(A(0, 0), 13, 120, 180); S.LY("TEXT"); S.TX((A(0,0)[0]-9.5, A(0,0)[1]+4.6), 3.0, "60%%d", 1)
-for q, a, l, k in [((XS-20, SH-20), -100, 15, 4), ((xi(650, D+40), 650), 30, 15, 2), ((900, D+50), 70, 14, 1),
-                   ((XE+330, HT+60), 15, 26, 3), ((600, D/2+r), 65, 25, 5)]:
+for q, a, l, k in [((XS-20, SH-20), -110, 13, 4), ((xi(650, D+40), 650), 30, 15, 2), ((900, D+50), 70, 14, 1),
+                   ((XE+330, HT+60), 15, 26, 3), ((600, M+r), 65, 25, 5)]:
     if k: S.BAL(A(*q), a, l, k)
 S.LY("DIM")
 S.LDR(A(XE+300, HT+170), 18, 22, 1, "전기박스 (재사용)")
@@ -173,20 +178,20 @@ def plate(a):       # 두께 2.3 절곡판
 plate([(30, D+50), (30, D+28), (42, D), (44.6, D), (32.3, D+28.6), (32.3, D+50)])
 plate([(230, D+50), (230, D+28), (185, D), (181, D+.4), (227.7, D+29.4), (227.7, D+50)])
 for s in (1, -1):
-    for zc in (D/2+r, D/2-r):
+    for zc in (M+r, M-r):
         x = W/2 + s*SPC/2
         S.RECT(*G(x-6, zc-11.1), *G(x+6, zc+11.1))
         for t in (-11, 7.8): S.RECT(*G(x+t, zc-8.6), *G(x+t+3.2, zc+8.6))
         S.L(G(x-16, zc), G(x+16, zc))
-for zc, u in ((D/2+r, 1), (D/2-r, -1)):          # 2060 A2형 어태치먼트 (S 14.7, C 21.45, X2 28.2)
+for zc, u in ((M+r, 1), (M-r, -1)):          # 2060 A2형 어태치먼트 (S 14.7, C 21.45, X2 28.2)
     for s in (1, -1):
         x = W/2 + s*SPC/2
         S.PL([G(x-s*7.8, zc), G(x-s*7.8, zc+u*14.7), G(x-s*28.2, zc+u*14.7), G(x-s*28.2, zc+u*11.5), G(x-s*11, zc+u*11.5), G(x-s*11, zc)])
         S.LY("CENTER"); S.L(G(x-s*21.45, zc+u*5), G(x-s*21.45, zc+u*24)); S.LY("OUTLINE")
 S.LY("PHANTOM")
-for zc, u in ((D/2+r, 1), (D/2-r, -1)):
+for zc, u in ((M+r, 1), (M-r, -1)):
     a, b = sorted((zc+u*14.7, zc+u*19.7)); S.RECT(*G(W/2-72, a), *G(W/2+72, b))
-S.LY("TEXT"); S.BAL(G(80, D/2+r+17), -70, 8, 6); S.TX(G(W/2+38, D/2), 2.0, "바 미정*", 1)
+S.LY("TEXT"); S.BAL(G(80, M+r+17), -70, 8, 6); S.TX(G(W/2+38, D/2), 2.0, "바 미정*", 1)
 S.LY("CENTER"); S.L(G(W/2, -8), G(W/2, D+60))
 S.DIMH(G(30, D+50), G(230, D+50), 259)
 S.DIMV(G(230, D), G(230, D+50), 337)
@@ -252,7 +257,7 @@ S.sheet = False; S.e("(setq *SHEET* nil)")
 notes = ["1. 단위 mm. * 표시는 가정값 → 제작 전 현장 확인.",
  "2. 굵은 선 = 새로 만들거나 바꾸는 것, 가는 선 = 기존 몸체.",
  "3. 새 철판은 모두 t2.3. 볼트 구멍은 사장님 지정 (도면에 없음).",
- "4. 몸체 깊이 150은 배출부 사진 비율로 추정한 값 (실측 필요).",
+ "4. 몸체 깊이 160, 다리발 폭 150은 사진으로 추정한 값 (실측 필요).",
  "5. 배출부 길이 420, 축 위치(끝에서 100)는 가정값.",
  "6. A–A의 가이드 바깥 돌출은 계산하면 15 (30+200-215).",
  "    스케치에는 20 → 현장 확인.",
@@ -260,7 +265,7 @@ notes = ["1. 단위 mm. * 표시는 가정값 → 제작 전 현장 확인.",
  "8. 체인 바깥 끝과 몸체 안쪽 틈이 한쪽 약 4.7",
  "    (핀 반길이 16.55 기준) → 현장에서 걸림 확인.",
  "9. 연결 바(가상선) 모양·간격 미정. 좌우 구멍 중심 125.1.",
- "10. 스프로킷 %d T는 몸체 깊이 150에 맞춘 가정값. 다리발 폭 240." % Z,
+ "10. 스프로킷 %d T는 몸체 깊이 160에 맞춘 가정값." % Z,
  "11. 모형 공간은 실척(1:1), A3 출력 1:15. 1:5, 1:2 그림은 확대도.",
  "12. 기준: 원탑 폴더 스케치 2장, 현장 사진 (2026-12-22) / REV 00"]
 S.LY("TEXT"); S.TX((272, 135.5), 3.0, "NOTE", 0); S.LY("THIN"); S.L((270, 132.5), (410, 132.5)); S.LY("TEXT")

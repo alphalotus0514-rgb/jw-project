@@ -11,6 +11,9 @@ LMAP = {"OUTLINE": "외형선", "HIDDEN": "숨은선", "CENTER": "중심선", "P
         "LOGO": "로고", "LOGO2": "로고2"}
 
 
+SC_PREV = 1
+
+
 class Sheet:
     def __init__(self):
         self.out = []      # lisp lines
@@ -83,6 +86,15 @@ class Sheet:
         self.e("(DIMV %s %s %.3f %s)" % (self.p(p1), self.p(p2), x, self._ov(ov)))
         v = abs(p2[1] - p1[1]) * self.lfac
         self.prims.append(("dv", "치수선", (p1, p2, x, ov, v)))
+
+    def DIMA(self, p1, p2, off):
+        """정렬 치수: p1→p2 왼쪽으로 off 만큼 띄움"""
+        d = math.hypot(p2[0]-p1[0], p2[1]-p1[1]); n = (-(p2[1]-p1[1])/d*off, (p2[0]-p1[0])/d*off)
+        q1 = (p1[0]+n[0], p1[1]+n[1]); q2 = (p2[0]+n[0], p2[1]+n[1])
+        pm = ((q1[0]+q2[0])/2, (q1[1]+q2[1])/2)
+        self.e("(DIMA %s %s %s)" % (self.p(p1), self.p(p2), self.p(pm)))
+        for a, b in ((p1, q1), (p2, q2), (q1, q2)): self.prims.append(("l", "치수선", [a, b]))
+        self.prims.append(("t", "문자", ((pm[0]+n[0]/d*0+(-3 if n[0] < 0 else 3), pm[1]-2), 3.0, "%g" % round(d*self.lfac*SC_PREV, 1), 1)))
 
     def LDR(self, pt, ang, ln, d, txt):
         p2 = (pt[0] + ln * math.cos(math.radians(ang)), pt[1] + ln * math.sin(math.radians(ang)))
@@ -173,6 +185,7 @@ def lisp_header(title):
 (defun DIMV (p1 p2 x ov)
   (command "_.DIMLINEAR" (S2 p1) (S2 p2) "_V") (if ov (command "_T" ov))
   (command (S2 (list x (/ (+ (cadr p1) (cadr p2)) 2.0)))))
+(defun DIMA (p1 p2 pm) (command "_.DIMALIGNED" (S2 p1) (S2 p2) (S2 pm)))
 (defun LDR (pt p2 p3 txt) (command "_.LEADER" (S2 pt) (S2 p2) (S2 p3) "" txt ""))
 ;;; ===== ONE TOP standard layers / styles (2026-12-02) =====
 (setq *LMAP* '(("OUTLINE" . "외형선") ("OUT-S" . "외형선") ("HIDDEN" . "숨은선") ("HID" . "숨은선")
