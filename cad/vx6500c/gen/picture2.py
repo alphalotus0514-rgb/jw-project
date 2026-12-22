@@ -42,7 +42,7 @@ uE = uH + 447; uS = uE - 130     # 헤드 끝, 축
 nx, ny = -s60, .5                # 경사 위쪽 법선
 def inc(o, y):                   # 경사 바닥에서 o 만큼 뜬 선의 u
     return u1 + nx*o + (y - (y1 + ny*o))/TAN
-A = lambda u, y: (32 + (uE - u)/10, 118 + y/10)
+A = lambda u, y: (32 + (uE - u)/10, 120 + y/10)
 
 S.LY("TEXT"); S.TX((20, 279), 6.0, "VX6500C 칩 컨베이어", 0, True)
 # ===== 정면도 =====
@@ -52,14 +52,14 @@ S.LY("THIN"); S.L(A(uE+60, 0), A(-XL-200, 0))
 S.LY("PHANTOM"); path(A, [(210, 270), (110, 60), (-XL-110, 60), (-XL-190, 270)]); 
 # 몸체
 def off(o):                      # 바닥에서 o 뜬 몸체선 (수평 → 굽힘 → 경사 y 까지)
-    return [(-XL+91 if o > 50 else -XL, YB+o)] + arc(0, YB+R, R-o, -90, -30, 14)
+    return [(-XL, YB+o)] + arc(0, YB+R, R-o, -90, -30, 14)
 S.LY("THIN")
 path(A, off(0) + [(uH, HB), (uE, HB), (uE, HT)])
 # 헤드 위 모서리 둥글게
 Rf = 170.0; tl = Rf*math.tan(math.radians(30)); uc = inc(D, HT)
 cen = (uc + tl, HT - Rf)
 path(A, off(D) + arc(cen[0], cen[1], Rf, 150, 90, 12) + [(uE, HT)])
-path(A, [(-XL, YB)] + [(-XL + 51*math.cos(math.radians(a)), YB+59+59*math.sin(math.radians(a))) for a in range(-90, -271, -12)] + [(-XL+91, YB+D)])
+path(A, [(-XL, YB)] + arc(-XL, YB+D/2, D/2, -90, -270))
 S.L(A(0, YB), A(0, YB+D))
 # 옆 투입구 260x30 은 뒤쪽 → 평면도에만
 # 새 커버
@@ -84,7 +84,8 @@ for i in range(5): circ(A, uE-125-i*47, HT+140, 13, 10); circ(A, uE-125-i*47, HT
 S.LY("CENTER")
 for o, s in ((71.2, 1), (25.7, -1)):
     ye = SH + s*r
-    path(A, [(-XL, YB+o)] + arc(0, YB+R, R-o, -90, -30, 14) + [(inc(o, ye), ye), (uS, ye)])
+    rc = Rf - (D - o)            # 윗판 둥근 모서리를 따라 도는 체인
+    path(A, [(-XL, YB+o)] + arc(0, YB+R, R-o, -90, -30, 14) + arc(inc(o, ye) + rc*math.tan(math.radians(30)), ye - rc, rc, 150, 90, 12) + [(uS, ye)])
 S.LY("HIDDEN"); circ(A, uS, SH, r, 10); circ(A, -XL, YB+48.5, 22.8, 10)
 S.CENTERX(A(uS, SH), 9)
 # 헤드 베어링 UCTM205 (짧은 타입): 틀 + 베어링 + 조정볼트
@@ -96,7 +97,7 @@ def bearing(F, u, y, m, k):
 bearing(A, uS, SH, 1, 10)
 
 # ===== 헤드부 앞모습 1:5 =====
-S.VT(196, 268, "헤드부 앞모습 (배출 쪽에서, 1:5)", 84)
+S.VT(196, 268, "헤드부 앞모습 (배출 쪽에서, 1:5)", 96)
 V = lambda x, y: (262 + x/5, 153 + (y-880)/5)
 h = W/2
 S.LY("THIN")
@@ -148,8 +149,8 @@ S.LDR(V(-h-170, SH+68), 120, 12, 0, "축상모터")
 
 # ===== 평면도 =====
 S.VT(250, 106, "평면도", 24)
-B = lambda u, v: (32 + (uE - u)/10, 88 + v/10)
-S.LY("THIN"); poly(B, (uE, -h), (-XL-59, -h), (-XL-59, h), (uE, h))
+B = lambda u, v: (32 + (uE - u)/10, 86 + v/10)
+S.LY("THIN"); poly(B, (uE, -h), (-XL-D/2, -h), (-XL-D/2, h), (uE, h))
 S.LY("OUTLINE")
 poly(B, (uE, -h+35), (0, -h+35), (0, h-30), (uE, h-30)); S.L(B(inc(k, YB+k), -h+35), B(inc(k, YB+k), h-30)); S.L(B(inc(k, HT+NK), -h+35), B(inc(k, HT+NK), h-30))
 poly(B, (0, h), (0, h+30), (-260, h+30), (-260, h))
@@ -167,7 +168,7 @@ S.LY("OUTLINE"); wpoly(B, (uE-80, h-18), (uE-80, h-18-270), (uE-360, h-18-270), 
 
 # ===== 단면 1:4 =====
 def section(x0, title, cover):
-    S.VT(x0, 63, title, 44)
+    S.VT(x0, 63, title, 50)
     G = lambda x, y: (x0 + 6 + x/4, 16 + y/4)
     S.LY("THIN")
     poly(G, (40, D), (4, D), (0, D-4), (0, 4), (4, 0), (W-4, 0), (W, 4), (W, D-4), (W-4, D), (W-40, D), (W-40, D-T), (W-T, D-T), (W-T, T), (T, T), (T, D-T), (40, D-T))
@@ -198,7 +199,7 @@ section(20, "하부 단면 (1:4)", False)
 section(86, "경사부 단면 (1:4)", True)
 
 # ===== 체인 1:2 =====
-S.VT(150, 63, "2060 어태치먼트 체인 (1:2)", 66)
+S.VT(150, 63, "2060 어태치먼트 체인 (1:2)", 76)
 K = lambda x, y: (156 + x/2, 47 + y/2); N = lambda x, y: (156 + x/2, 31 + y/2)
 for i in range(4):
     S.LY("OUTLINE"); circ(K, i*P, 0, 11.1, 2); circ(K, i*P, 0, 3, 2); rect(N, i*P-11.1, -6, i*P+11.1, 6)
@@ -215,7 +216,7 @@ for i in range(3):
     for y in (-11-e, 7.8+e): rect(N, x-8.6, y, x+P+8.6, y+3.2)
 
 title_block(S, "칩 컨베이어 그림", "VX6500C 칩 컨베이어", "미확정", "1 SET", "미확정", "미산출", "1:10", "2026-12-22")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_칩컨베이어_그림_R1", "VX6500C-PIC1")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_칩컨베이어_그림_R2", "VX6500C-PIC2")
 src = "\n".join(S.out) + "\n"
 open(os.path.join(OUT, "vx6500c_picture_src.lsp"), "w", encoding="utf-8").write(src)
 preview(S, "/tmp/w/pic3.png")
