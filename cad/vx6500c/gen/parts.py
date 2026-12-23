@@ -7,7 +7,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_부품도면_R10_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_부품도면_R11_"
 DATE = "2026-12-23"
 rad = math.radians
 
@@ -129,7 +129,7 @@ def wrap(l, n=900):
     return "\n".join(out + [cur])
 def finish(S, n, title, k, qty="1 SET", mat="SS400", rows=()):
     title_block(S, title, "VX6500C 칩 컨베이어", mat, qty, "미확정", "미산출", "1:%d" % k, DATE, rows, "제작·조립 도면 보강")
-    save_plot(S, PC + str(n), "VX6500C-R10-PART%d" % n)
+    save_plot(S, PC + str(n), "VX6500C-R11-PART%d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_parts%d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -181,7 +181,7 @@ B = V(S, 340, 92, k); B.poly([(0, 0), (240, 0), (240, CW), (0, CW)], False); B.l
 for x in (240-CVE, 240-70):
     for y in (10, CW-10): S.CIR(B(x, y), 3/k); S.CENTERX(B(x, y), 1.6)
 B.dv((240, 0), (240, CW), 384); B.dv((240, CW-10), (240, CW), 377); B.dv((240, 0), (240, 10), 377); B.dh((240-CVE, 0), (240, 0), 81); B.dh((240-70, 0), (240-CVE, 0), 81)
-S.LY("TEXT"); S.TX((340, 128), 2.4, "덮개 HEAD 쪽 끝 (위에서 본 모양)", 0); S.TX((340, 75), 2.2, "구멍은 옆에서 10, 끝과 꺾인 곳에서 15.", 0); S.TX((340, 72), 2.2, "몸체 윗날개는 덮개를 대고", 0); S.TX((340, 68), 2.2, "같이 뚫어 M5 볼트로 조립.", 0)
+S.LY("TEXT"); S.TX((340, 128), 2.4, "덮개 HEAD 쪽 끝 (위에서 본 모양)", 0); S.TX((340, 76.5), 2.2, "구멍은 옆에서 10, 끝과 꺾인 곳에서 15.", 0); S.TX((340, 72), 2.2, "몸체 윗날개는 덮개를 대고", 0); S.TX((340, 68), 2.2, "같이 뚫어 M5 볼트로 조립.", 0)
 DW, DH = W+4.4, 205.0                            # 앞 문 폭, 높이 (헤드 위 목까지 덮음)
 DOOR = [(0, 0), (DW, 0), (DW, DH-NK), (DW/2+CW/2, DH), (DW/2-CW/2, DH), (0, DH-NK)]
 cell(S, 216, 125, 258, 176, 26, "HEAD 앞 문*", "SS400 2.3t / 1EA")

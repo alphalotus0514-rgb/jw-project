@@ -285,7 +285,7 @@ def title_block_std(S, dwgno, title, mat, qty, post, wt, scale, date="2026-12-17
 
 STAD = """(defun STAD (x1 x2 cy r) (PLB2 (list (list (list x1 (- cy r)) 0.0) (list (list x2 (- cy r)) 1.0)
                                     (list (list x2 (+ cy r)) 0.0) (list (list x1 (+ cy r)) 1.0)) T))"""
-TITLE_STYLE = "현장"      # "현장": 부품표·개정란 붙은 양식, "기본": 이전 원탑 표제란
+TITLE_STYLE = "기본"      # "현장": 부품표·개정란 붙은 양식, "기본": 이전 원탑 표제란
 COMPANY = "원탑콘베이어"
 def title_block(S, dwgno, title, mat, qty, post, wt, scale, date="2026-12-17", rows=(), rev="최초 작성"):
     """현장용 표제란 (용지 좌표). 오른쪽 아래 85.5 × 25, 왼쪽에 개정란, 위에 부품표(rows: 번호, 품명, 규격, 재질, 수량)"""
