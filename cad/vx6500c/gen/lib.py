@@ -230,7 +230,7 @@ def lisp_header(title):
 ''' .replace('@SC@', str(SC)) % title
 
 
-def title_block(S, dwgno, title, mat, qty, post, wt, scale, date="2026-12-17"):
+def title_block_std(S, dwgno, title, mat, qty, post, wt, scale, date="2026-12-17"):
     e = S.e
     S.sheet = True; e("(setq *SHEET* T)")
     e(r'''(defun CELL (x1 y1 x2 y2 lab val vh)
@@ -282,6 +282,43 @@ def title_block(S, dwgno, title, mat, qty, post, wt, scale, date="2026-12-17"):
     for x, v in [(284, mat), (308.5, qty), (330.5, post), (352.5, wt), (372, scale)]:
         S.prims.append(("t", "문자", ((x, 18), 2.6, v, 1)))
 
+
+STAD = """(defun STAD (x1 x2 cy r) (PLB2 (list (list (list x1 (- cy r)) 0.0) (list (list x2 (- cy r)) 1.0)
+                                    (list (list x2 (+ cy r)) 0.0) (list (list x1 (+ cy r)) 1.0)) T))"""
+TITLE_STYLE = "현장"      # "현장": 부품표·개정란 붙은 양식, "기본": 이전 원탑 표제란
+COMPANY = "원탑콘베이어"
+def title_block(S, dwgno, title, mat, qty, post, wt, scale, date="2026-12-17", rows=(), rev="최초 작성"):
+    """현장용 표제란 (용지 좌표). 오른쪽 아래 85.5 × 25, 왼쪽에 개정란, 위에 부품표(rows: 번호, 품명, 규격, 재질, 수량)"""
+    if TITLE_STYLE == "기본": return title_block_std(S, dwgno, title, mat, qty, post, wt, scale, date)
+    S.sheet = True; S.e("(setq *SHEET* T)")
+    S.LY("THIN"); S.RECT(0, 0, 420, 297); S.LY("OUTLINE"); S.RECT(10, 10, 410, 287)
+    S.RECT(324.5, 10, 410, 35); S.RECT(264.5, 10, 324.5, 32.5); S.LY("THIN")
+    for a, b in (((324.5, 20), (374, 20)), ((324.5, 23), (410, 23)), ((324.5, 29), (362, 29)), ((362, 27), (374, 27)), ((362, 31), (374, 31)), ((377, 27), (410, 27)), ((377, 31), (410, 31)), ((374, 15), (410, 15)),
+                 ((337.5, 10), (337.5, 23)), ((350, 10), (350, 23)), ((362, 10), (362, 35)), ((367, 23), (367, 35)), ((374, 10), (374, 35)), ((377, 23), (377, 35)), ((392, 10), (392, 15))): S.L(a, b)
+    for y in (13, 17.9, 22.8, 27.6): S.L((264.5, y), (324.5, y))
+    for x in (268.5, 293.5, 302, 309.5, 317): S.L((x, 10), (x, 32.5))
+    for i in range(4): y = 14.0+i*4.88; S.PL([(264.8, y), (268.2, y), (266.5, y+2.96)])
+    S.LY("LOGO"); S.e(STAD)
+    S.e("(STAD 326.5 332 25.6 1.5) (setq lo (entlast)) (STAD 326.5 332 25.6 0.8) (setq li (entlast))"); S.e('(command "_.-HATCH" "_P" "_S" "_S" lo li "" "")')
+    S.LY("LOGO2"); S.e("(RECT 327.2 27.2 328.9 28.5) (setq b1 (entlast)) (RECT 329.5 27.2 331.6 28.6) (setq b2 (entlast))"); S.e('(command "_.-HATCH" "_P" "_S" "_S" b1 b2 "" "")')
+    S.LY("TEXT")
+    for i in range(4): S.TX((266.5, 15.1+i*4.88), 1.3, str(i+1), 1)
+    for x, t in ((331, "DATE"), (343.75, "DESIGN"), (356, "CHECKED"), (368, "APPROVED"), (383, "PART NAME"), (281, "REVISION"), (297.75, "DATE"), (305.75, "DGN"), (313.25, "CHK"), (320.75, "APV"), (266.5, "NO.")):
+        S.TX((x, 21.5 if x > 324.5 and t != "PART NAME" else 11.5 if t != "PART NAME" else 21.5), 1.3, t, 1)
+    S.TX((331, 15), 1.7, date, 1); S.TX((325.3, 33.6), 1.3, "CUSTOMER", 0); S.TX((343, 31), 2.2, "미확정", 1)
+    S.TX((334, 26), 3.0, COMPANY, 0)
+    for y, t, v in ((33, "Q'TY", qty), (29, "SCALE", scale), (25, "MAT'L", mat)): S.TX((364.5, y), 1.2, t, 1); S.TX((370.5, y), 1.5 if len(v) < 7 else 1.2, v, 1)
+    S.TX((393.5, 33), 1.9, title, 1); S.TX((393.5, 29), 1.7, "두산 VX6500C용", 1); S.TX((393.5, 25), 1.7, "제3각법", 1)
+    S.TX((392, 17.6), 2.8, dwgno, 1); S.TX((383, 12.5), 1.5, "SIZE : A3", 1); S.TX((401, 12.5), 1.5, "후처리 " + post, 1)
+    S.TX((269.5, 15.3), 1.6, rev, 0); S.TX((297.75, 15.3), 1.3, date[2:], 1)
+    if rows:
+        S.LY("THIN"); xs = [270, 278, 318, 356, 384, 410]; rh = 4.2; n = len(rows)+1
+        for i in range(n+1): S.L((270, 35+i*rh), (410, 35+i*rh))
+        for x in xs: S.L((x, 35), (x, 35+n*rh))
+        S.LY("TEXT")
+        for i, r in enumerate([("NO.", "NAME", "SPECIFICATION", "MAT'L", "Q'TY")]+list(rows)):
+            for j, v in enumerate(r): S.TX(((xs[j]+xs[j+1])/2, 35+i*rh+rh/2), 1.9, v, 1)
+    S.sheet = False; S.e("(setq *SHEET* nil)")
 
 def save_plot(S, outb, tag):
     S.e('(setvar "CLAYER" "0")')
