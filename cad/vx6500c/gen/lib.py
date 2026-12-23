@@ -305,10 +305,10 @@ def title_block(S, dwgno, title, mat, qty, post, wt, scale, date="2026-12-17", r
     for i in range(4): S.TX((266.5, 15.1+i*4.88), 1.3, str(i+1), 1)
     for x, t in ((331, "DATE"), (343.75, "DESIGN"), (356, "CHECKED"), (368, "APPROVED"), (383, "PART NAME"), (281, "REVISION"), (297.75, "DATE"), (305.75, "DGN"), (313.25, "CHK"), (320.75, "APV"), (266.5, "NO.")):
         S.TX((x, 21.5 if x > 324.5 and t != "PART NAME" else 11.5 if t != "PART NAME" else 21.5), 1.3, t, 1)
-    S.TX((331, 15), 1.7, date, 1); S.TX((325.3, 33.6), 1.3, "CUSTOMER", 0); S.TX((343, 31), 2.2, "미확정", 1)
+    S.TX((331, 15), 1.7, date[2:], 1); S.TX((325.3, 33.6), 1.3, "CUSTOMER", 0); S.TX((343, 31), 2.2, "미확정", 1)
     S.TX((334, 26), 3.0, COMPANY, 0)
-    for y, t, v in ((33, "Q'TY", qty), (29, "SCALE", scale), (25, "MAT'L", mat)): S.TX((364.5, y), 1.2, t, 1); S.TX((370.5, y), 1.5 if len(v) < 7 else 1.2, v, 1)
-    S.TX((393.5, 33), 1.9, title, 1); S.TX((393.5, 29), 1.7, "두산 VX6500C용", 1); S.TX((393.5, 25), 1.7, "제3각법", 1)
+    for y, t, v in ((33, "Q'TY", qty), (29, "SCALE", scale), (25, "MAT'L", mat)): S.TX((364.5, y), 0.9, t, 1); S.TX((370.5, y), 1.5 if len(v) < 7 else 1.2, v, 1)
+    [S.TX((375.5, 33.4-i*2.2), 1.2, c, 1) for i, c in enumerate("TITLE")]; S.TX((393.5, 33), 1.9, title, 1); S.TX((393.5, 29), 1.7, "두산 VX6500C용", 1); S.TX((393.5, 25), 1.7, "제3각법", 1)
     S.TX((392, 17.6), 2.8, dwgno, 1); S.TX((383, 12.5), 1.5, "SIZE : A3", 1); S.TX((401, 12.5), 1.5, "후처리 " + post, 1)
     S.TX((269.5, 15.3), 1.6, rev, 0); S.TX((297.75, 15.3), 1.3, date[2:], 1)
     if rows:
