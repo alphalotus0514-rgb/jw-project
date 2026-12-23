@@ -7,7 +7,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_부품도면_R3_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_부품도면_R4_"
 DATE = "2026-12-23"
 rad = math.radians
 
@@ -118,7 +118,7 @@ def wrap(l, n=900):
     return "\n".join(out + [cur])
 def finish(S, n, title, k, qty="1 SET"):
     title_block(S, title, "VX6500C 칩 컨베이어", "SS400", qty, "미확정", "미산출", "1:%d" % k, DATE)
-    save_plot(S, PC + str(n), "VX6500C-R3-PART%d" % n)
+    save_plot(S, PC + str(n), "VX6500C-R4-PART%d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_parts%d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -151,7 +151,7 @@ cell(S, 214, 54, 406, 194, 13, "TOP COVER", "SS400 2.3t / 1EA (절곡품, 치수
 A = V(S, 262, 70, k)
 q0 = (0, 0); q1 = (CV3, 0); q2 = (q1[0]+CV2*U[0], CV2*U[1]); q3 = (q2[0]+CV1, q2[1])
 A.poly(strip([(0, h), (q1[0]-h*math.tan(rad(30)), h), (q2[0]-h*math.tan(rad(30)), q2[1]+h), (q3[0], q2[1]+h)], T, 4.5))
-A.dh(q0, q1, 80); A.dh(q2, q3, 176); A.da(q2, q1, 9)
+A.ld((CV3/2, T), 110, 12, 0, "%.1f" % CV3); A.dh(q2, q3, 176); A.da(q2, q1, 9)
 S.LY("TEXT")
 A.ld((q1[0]+2, 2), -15, 14, 1, "120%%d"); A.ld((q2[0]-2, q2[1]+2), 200, 14, 0, "120%%d")
 S.LY("TEXT"); S.TX((222, 150), 2.4, "폭 %.1f" % CW, 0); S.TX((222, 145), 2.4, "볼트 구멍은 현장 가공", 0)
@@ -179,7 +179,7 @@ A.dh(nu(D-T), (XE, 0), 196); A.dh((XS, YS), (XE, 0), 201.5)
 A.dh((CH[0], HH+NK), (XE, HH+NK), 262.5)
 A.dv((XE, 0), (XE, YS), 176); A.dv((XE, 0), (XE, HH), 183); A.dv((XE, HH), (XE, HH+NK), 183)
 A.ld(arc(CH, RU, 120, 120, 1)[0], 135, 12, 0, "R230"); A.ld((SLC-14, YS+14), 150, 14, 0, "R20 (축 홈, 폭 40)"); A.da((0, 0), nu(D-T), 8)
-S.LY("TEXT"); S.TX((86, 211), 2.2, "④ 붙이는 자리 (마킹)", 1); S.TX((A(-49, 0)[0], 209.2), 2.2, "30%%d", 1); A.line((0, 0), (-56, 0), "THIN")
+S.LY("TEXT"); S.TX((86, 211), 2.2, "④ 붙이는 자리 (마킹)", 1); S.TX((A(-112, 0)[0], 209.2), 2.2, "30%%d", 1); A.line((0, 0), (-120, 0), "THIN")
 B = V(S, 198, 207, k)
 B.poly(strip([(h, 0), (h, HH-h), (T+FL-h, HH-h), (T+FL-h, HH+NK-h), (T+FL-LIP, HH+NK-h)]))
 B.dh((0, 0), (T+FL, HH), 262.5)
@@ -280,7 +280,7 @@ S.LY("TEXT"); S.TX((84, 142), 2.2, "가운데 뚫림", 0); S.TX((84, 138), 2.2, 
 EW, EH = W-OL+OR-2*T, D+SH_-2*RT
 cell(S, 14, 54, 65, 116, 19, "TAIL END 막음판", "SS400 2.3t / 1EA")
 A = V(S, 20, 78, k); A.rect(0, 0, EW, EH); A.dh((0, 0), (EW, 0), 69); A.dv((EW, 0), (EW, EH), 57)
-cell(S, 67, 54, 110, 116, 25, "TAIL 보조 SKIRT*", "SS400 2.3t / 1EA")
+cell(S, 67, 54, 110, 116, 25, "보조 SKIRT*", "SS400 2.3t / 1EA")
 A = V(S, 73, 78, k); A.poly([(0, 0), (EW, 0), (EW, 45)] + arc((EW-15, 45), 15, 0, 90, 6)[1:] + arc((15, 45), 15, 90, 180, 6))
 for x in (34, EW-34): A.poly(arc((x, 14.5), 4.5, 180, 360, 8) + arc((x, 25.5), 4.5, 0, 180, 8))
 A.dh((0, 0), (EW, 0), 64); A.dh((34, 14.5), (EW-34, 14.5), 71); A.dv((EW, 0), (EW-15, 60), 105)
@@ -296,7 +296,7 @@ cell(S, 210, 118, 308, 181, 21, "각파이프", "SS400 100 × 50 × 3.2t / 1EA")
 A = V(S, 222, 146, k); A.rect(0, 0, 450, 100); A.dh((0, 0), (450, 0), 138); A.dv((450, 0), (450, 100), 285)
 B = V(S, 292, 146, k); B.rect(0, 0, 50, 100); B.rect(3.2, 3.2, 46.8, 96.8); B.dh((0, 0), (50, 0), 138)
 S.CENTERX(A(25, 50), 3); S.CENTERX(A(425, 50), 3); A.dh((25, 50), (425, 50), 131); S.LY("TEXT"); S.TX((222, 124), 2.2, "400: 캐스터 볼트 간격 (밑면 2곳, M24)", 0)
-cell(S, 210, 54, 256, 116, 22, "각파이프 막음판", "SS400 2.3t / 2EA")
+cell(S, 210, 54, 256, 116, 22, "PIPE 막음판", "SS400 2.3t / 2EA")
 A = V(S, 226, 78, k); A.rect(0, 0, 47, 97); A.dh((0, 0), (47, 0), 69); A.dv((47, 0), (47, 97), 244)
 cell(S, 258, 54, 308, 116, 23, "너트 받침", "SS400 6t / 2EA")
 A = V(S, 274, 80, k); A.rect(0, 0, 50, 50); circ = A(25, 25); S.LY("OUTLINE"); S.CIR(circ, 13/k); S.CENTERX(circ, 4); A.dh((0, 0), (50, 0), 71); A.dv((50, 0), (50, 50), 290); S.LY("DIM"); S.LDR(A(25, 38), 80, 7, 1, "%%c26")
@@ -352,14 +352,14 @@ bal((-1100, 48), "B", 70, 22, 1); bal((o[0]+nu(48, 420)[0], o[1]+nu(48, 420)[1])
 bal(arc(CH, R4, 60, 60, 1)[0], "H", -100, 26, 4); bal(arc(CH, RU+T, 118, 118, 1)[0], "H", 20, 26, 5); bal((60, HH+20), "H", 60, 18, 6)
 bal(arc(CB, 200, -60, -60, 1)[0], "B", -165, 22, 7); bal(arc(CB, RB, -45, -45, 1)[0], "B", -120, 13, 8); bal(arc(CB, RB-D, -65, -65, 1)[0], "B", 50, 24, 9); bal((40, D+22), "B", 72, 24, 10)
 bal((40, 45), "T", 112, 26, 11); bal((-RT*.94, RT*1.35), "T", 45, 14, 12); bal((o[0]+nu(D+NK+T, 300)[0], o[1]+nu(D+NK+T, 300)[1]), "B", 30, 18, 13)
-bal((-LF+965.5, 50), "B", -70, 18, 15)
+bal((-LF+965.5, 50), "B", -70, 10, 15)
 A.dv((OX-top[0]-XE, 0), M((XS, YS), "H"), 18)
 A.dh(M((0, 0)), M((-2300, 0)), 133); A.dh(M((0, 0)), M((-LF, 0)), 140); A.dv(M((-2300, 0)), (OX+2300, 0), A(OX+2420, 0)[0], "<>*")
 A.da(M((top[0]+nu(D+NK)[0], top[1]+nu(D+NK)[1])), M((o[0]+nu(D+NK)[0], o[1]+nu(D+NK)[1])), 8, "<>*")
 A.dv((gx, 0), (gx, 800), A(gx, 0)[0]-7); A.dh(M((XE, HH+80), "H"), M((XE-80, HH+80), "H"), 268); A.dh(M((XE-80, HH+80), "H"), M((XE-360, HH+80), "H"), 268)
 A.dv(M((-1300, D)), M((-1300, D+SH_)), A(OX+1300, 0)[0])
 bal((-900, D+30), "B", 60, 14, 16); bal((3, D+47), "B", 40, 30, 18); bal((1, D+40), "T", 60, 24, 19)
-S.BAL(A(gx+60, 560), -168, 24, 20); S.BAL(A(gx+3, 290), 150, 16, 21); S.BAL(A(gx+25, 235), 172, 26, 22); S.BAL(A(gx+3, 207), 188, 17, 23); bal((-130, 32), "B", -60, 7, 14); bal((T, D+SH_+20), "T", 98, 24, 25); bal((XE-100, HH+62), "H", 170, 12, 24)
+S.BAL(A(gx+60, 560), -168, 24, 20); S.BAL(A(gx+3, 290), 168, 18, 21); S.BAL(A(gx+25, 235), 180, 30, 22); S.BAL(A(gx+3, 207), 188, 17, 23); bal((-130, 32), "B", -60, 7, 14); bal((T, D+SH_+20), "T", 98, 24, 25); bal((XE-100, HH+62), "H", 170, 12, 24)
 S.LY("TEXT"); S.TX((A(*M((XE-220, HH+140), "H"))), 1.7, "전기박스 (재사용)", 1)
 # ----- 레일 단면 1:2 -----
 S.VT(16, 122, "프레임 단면과 레일 높이 (1:2.5, 2060 체인)*", 90, 3.4)
