@@ -7,7 +7,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_부품도면_R7_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_부품도면_R8_"
 DATE = "2026-12-23"
 rad = math.radians
 
@@ -84,8 +84,12 @@ assert abs(YB + top[1] - HB) < .01
 near((cb(RB-D, 60)[0]-o[0], cb(RB-D, 60)[1]-o[1]), nu(D)); near((cb(RB-D-NK, 60)[0]-o[0], cb(RB-D-NK, 60)[1]-o[1]), nu(D+NK))
 near((math.hypot(*CH), 0), (RU+T-D, 0))                     # HEAD BOTTOM 바깥 R = 경사 바닥과 이어짐
 assert abs((YB+top[1]+YS) - SH) < .01
-Z7 = 38.1/math.sin(math.pi/7)/2
-print("YB %.1f  LF %.1f  헤드 H %.2f  전체 %.1f  축 위 여유 %.1f  체인날개+바 %.1f  윗체인 %.1f/%.1f" % (YB, LF, HH, XE-nu(D-T)[0], HH-T-YS, Z7+14.7+4.5, YS+Z7, HH-2.3-14-12.9))
+NT = 8                                     # 스프로킷 잇수 (참고도면과 같음, 사용자 확정). 피치는 2060
+PCR = 38.1/math.sin(math.pi/NT)/2          # 피치원 반지름 49.8
+SOD = 38.1*(.6+1/math.tan(math.pi/NT))     # 바깥지름 약 114.8 (표준식)
+SRC = 60.0                                 # 간섭 검사용 바깥 반지름 (참고도면 이 모양을 2060으로 키운 값)
+assert YS+PCR+11.1 < HH-T-2 and YS-SRC > T and math.hypot(PCR+14.7+4.5, 19) < YS-T
+print("YB %.1f  LF %.1f  헤드 H %.2f  전체 %.1f  축 위 여유 %.1f  체인날개+바 %.1f  윗체인 %.1f/%.1f" % (YB, LF, HH, XE-nu(D-T)[0], HH-T-YS, PCR+14.7+4.5, YS+PCR, HH-2.3-14-12.9))
 print("TOP COVER %.1f %.1f %.1f  폭 %.1f" % (CV1, CV2, CV3, CW))
 
 # ================= 그리기 도구 =================
@@ -123,7 +127,7 @@ def wrap(l, n=900):
     return "\n".join(out + [cur])
 def finish(S, n, title, k, qty="1 SET"):
     title_block(S, title, "VX6500C 칩 컨베이어", "SS400", qty, "미확정", "미산출", "1:%d" % k, DATE)
-    save_plot(S, PC + str(n), "VX6500C-R7-PART%d" % n)
+    save_plot(S, PC + str(n), "VX6500C-R8-PART%d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_parts%d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -403,7 +407,7 @@ rows = [("1", "STRAIGHT FRAME", "2.3t", "1"), ("2", "SLOPE FRAME", "2.3t", "1"),
         ("21", "각파이프 100 × 50", "3.2t", "1"), ("22", "각파이프 막음판", "2.3t", "2"), ("23", "너트 받침", "6t", "2"), ("24", "전기박스 BKT", "2.3t", "1"), ("25", "TAIL 보조 SKIRT", "2.3t*", "1"), ("26", "HEAD 앞 문", "2.3t*", "1"), ("27", "스커트 우레탄판", "우레탄 5t*", "1")]
 rows2 = [("28", "레일 A", "3.2t*", "직선 2, 경사 2"), ("29", "레일 B", "3.2t*", "직선 2, 경사 2"), ("30", "레일 C", "3.2t*", "직선 2, 경사 2"),
          ("31", "하곡 레일 A, B, C", "3.2t*", "각 2"), ("32", "HEAD 레일 A, B, C", "6t, 3.2t*", "각 2"), ("33", "부유 방지판", "2.3t*", "3"),
-         ("34", "베어링 BKT", "10t", "2"), ("35", "회전 방지 BKT", "10t", "1"), ("36", "베어링 카바", "2.3t*", "2"), ("37", "PC판", "PC 3t*", "각 1"), ("38", "구동축", "%%c25", "1")]
+         ("34", "베어링 BKT", "10t", "2"), ("35", "회전 방지 BKT", "10t", "1"), ("36", "베어링 카바", "2.3t*", "2"), ("37", "PC판", "PC 3t*", "각 1"), ("38", "구동축", "%%c25", "1"), ("39", "스프로킷 2060 8T", "구매", "2")]
 def table(rows, x0, yt, rh=2.8):
     xs = [x0, x0+9, x0+56, x0+78, x0+102]
     S.LY("THIN")
@@ -414,7 +418,7 @@ def table(rows, x0, yt, rh=2.8):
         for j, v in enumerate(r): S.TX(((xs[j]+xs[j+1])/2, yt-i*rh-rh/2), 1.6, v, 1)
 table(rows, 270, 130.9); table(rows2, 162, 75)
 for y, n in ((10, 28), (45, 29), (88, 30)): S.BAL(B(-WI/2+1.6, y), 180 if n < 30 else 186, 7, n)
-for i, n in enumerate(["NOTE", "1. * 표시는 가정값. 바닥~베어링 센터 1100 기준.", "   바닥~몸체 밑면 (%.0f)은 1100과 ②의 길이 800에서 계산." % YB, "2. 점선은 연결 BAR, ④, ⑭.", "3. 캐스터, 전기박스는 부품도에 없음. 34~38번은 가공도면-6.", "4. 콘베이어 폭 W150 + 62.6 = 212.6.", "5. ⑭⑰은 보는 쪽 반대편."]): S.TX((172, 112-i*5), 2.4, n, 0)
+for i, n in enumerate(["NOTE", "1. * 표시는 가정값. 바닥~베어링 센터 1100 기준.", "   바닥~몸체 밑면 (%.0f)은 1100과 ②의 길이 800에서 계산." % YB, "2. 점선은 연결 BAR, ④, ⑭.", "3. 캐스터, 전기박스는 부품도에 없음. 34~39번은 가공도면-6.", "4. 콘베이어 폭 W150 + 62.6 = 212.6.", "5. ⑭⑰은 보는 쪽 반대편.", "6. 좌우 체인을 잇는 바는 길이 128 이하 (HEAD 목 사이로 지나감)."]): S.TX((172, 112-i*4.5), 2.4, n, 0)
 finish(S, 4, "조립도", k)
 
 # ================= 5장: 레일, 부유 방지판 (1:8) =================
@@ -448,12 +452,12 @@ for R, n, ang in ((RB-r1, "A", -35), (RB-r2, "B", -47), (RB-r3-3.2, "C", -62)):
     band(A, R, 3.2, -90, -30); A.ld(arc((0, 0), R+3.2, ang, ang, 1)[0], -35, 9 if n == "A" else 21 if n == "B" else 33, 1, "%s 안쪽 R%.1f" % (n, R))
 S.LY("TEXT"); S.TX((20, 58), 2.4, "모두 60%%d. 하곡 PANEL 안쪽 면에 용접.", 0)
 cell(S, 120, 54, 268, 139, 32, "HEAD 레일*", "A 6t, B·C 3.2t / 각 2EA (폭 28)")
-A = V(S, 180, 66, 4); e0 = RU+T-D; HRB, STK = 125.0, 55.0        # 레일 B는 축을 끝까지 밀어도 스프로킷에 안 닿게 짧게
-assert math.hypot(XS-STK/2-(CH[0]+HRB), YS-(CH[1]+e0+r2)) > 38.1/math.sin(math.pi/7)/2+38.1*.2
-band(A, e0+r1-6, 6, 150, 30); band(A, e0+r2-3.2, 3.2, 150, 90, HRB); band(A, e0+r3, 3.2, 150, 90, 140)
-A.line((0, 0), (0, e0+r3+20), "CENTER"); A.dh((0, e0+r3), (140, e0+r3), 126); A.dh((0, e0+r1-6), (HRB, e0+r2-3.2), 84)
-A.ld(arc((0, 0), e0+r1, 50, 50, 1)[0], 25, 12, 1, "A 안쪽 R%.1f, 120%%%%d" % (e0+r1-6)); A.ld((110, e0+r2-3.2), -40, 9, 1, "B 안쪽 R%.1f, 60%%%%d" % (e0+r2-3.2)); A.ld((125, e0+r3+3.2), 12, 8, 1, "C 안쪽 R%.1f" % (e0+r3))
-S.LY("TEXT"); S.TX((126, 58), 2.4, "HEAD PANEL 안쪽 면에 용접. A는 ④ 위에 놓임.", 0)
+A = V(S, 180, 66, 4); e0 = RU+T-D; HRB, STK = 110.0, 55.0        # 레일 B, C는 축을 끝까지 밀어도 스프로킷에 안 닿게 짧게
+assert math.hypot(XS-STK/2-(CH[0]+HRB), YS-(CH[1]+e0+r2)) > SRC+5
+band(A, e0+r1-6, 6, 150, 30); band(A, e0+r2-3.2, 3.2, 150, 90, HRB); band(A, e0+r3, 3.2, 150, 90, HRB)
+A.line((0, 0), (0, e0+r3+20), "CENTER"); A.dh((0, e0+r3), (HRB, e0+r3), 126)
+A.ld(arc((0, 0), e0+r1, 50, 50, 1)[0], 25, 12, 1, "A 안쪽 R%.1f, 120%%%%d" % (e0+r1-6)); A.ld((100, e0+r2-3.2), -40, 9, 1, "B 안쪽 R%.1f, 60%%%%d" % (e0+r2-3.2)); A.ld((100, e0+r3+3.2), 12, 8, 1, "C 안쪽 R%.1f" % (e0+r3))
+S.LY("TEXT"); S.TX((126, 58), 2.4, "HEAD PANEL 안쪽 면에 용접. A는 ④ 위에 놓임. B, C 곧은 부분은 같은 길이.", 0)
 cell(S, 270, 54, 406, 139, 33, "부유 방지판*", "SS400 2.3t / 3EA (1:6)")
 PW = WI-2*RW-2                                # 레일 B 사이에 들어가는 폭
 assert PW < WI-2*RW
@@ -524,7 +528,7 @@ for m in (-1, 1):
     def bx_(a, b, y, l="OUTLINE"): B.rect(min(x(a), x(b)), -y, max(x(a), x(b)), y, l)
     B.line((x(0), -YS), (x(0), HH-YS)); B.line((x(-T), -YS), (x(-T), HH-YS-T)); B.poly([(x(0), HH-YS), (x(-IN), HH-YS), (x(-IN), HH-YS+NK)], False)
     bx_(0, BT, BH/2); bx_(BT, BT+UH, UW/2, "THIN"); bx_(BT+2.5, RING, 17, "THIN")
-    B.line((m*SPC/2, -58), (m*SPC/2, 58), "CENTER"); B.rect(m*SPC/2-3.6, -44, m*SPC/2+3.6, 44, "THIN")
+    B.line((m*SPC/2, -66), (m*SPC/2, 66), "CENTER"); B.rect(m*SPC/2-3.6, -SOD/2, m*SPC/2+3.6, SOD/2, "THIN")
 B.rect(-W/2-SHL[1], -12.5, W/2+SHL[0], 12.5); B.line((-W/2-195, 0), (W/2+80, 0), "CENTER"); drive_end(B)
 B.dh((-W/2, -YS), (W/2, -YS), 160); B.dh((-W/2-SHL[1], 0), (-W/2, -YS), 160); B.dh((W/2, -YS), (W/2+SHL[0], 0), 160); B.dh((-SPC/2, 0), (SPC/2, 0), 168); B.dh((-W/2-SHL[1], 0), (W/2+SHL[0], 0), 152)
 B.ld((W/2+CDP, 60), 110, 18, 1, "카바 + PC판"); B.ld((W/2+5, -BH/2+4), -60, 18, 1, "BKT 10t"); B.ld((-W/2-BT-13, UW/2), 70, 26, 1, "UCTM205A")
@@ -570,5 +574,5 @@ for y0, t_ in ((102, "축 끝 쪽"), (64, "모터 쪽 (축 홈)")):
 cell(S, 342, 54, 406, 138, 38, "구동축*", "S45C / 1EA (1:8)")
 A = V(S, 348, 100, 8); SL_ = sum(SHL)+W; A.rect(0, -12.5, SL_, 12.5); A.line((-10, 0), (SL_+10, 0), "CENTER"); A.dh((0, 0), (SL_, 0), 90); A.ld((300, 12.5), 110, 12, 0, "%%c25")
 S.LY("TEXT"); S.TX((347, 78), 2.2, "키 홈은 모터와", 0); S.TX((347, 74), 2.2, "스프로킷 구멍에 맞춰", 0); S.TX((347, 70), 2.2, "가공", 0)
-for i, n in enumerate(["NOTE", "1. 베어링 UCTM205A 치수는 판매처 치수표 값 (볼트 150 × 82, 조절 55).", "2. 모터는 참고도면 크기. 카바는 몸체에, PC판은 카바에 볼트로 조립.", "3. BKT 장공 가운데를 베어링 센터(1100)에 맞춰 용접.", "4. 카바는 몸체 바깥면에 M8 용접 볼트를 세워 고정 (안쪽으로 나오면 체인에 닿음).", "5. 회전 방지 핀은 M12 볼트 + 이중 너트 (약 55 길이, 구매). *는 가정한 크기.", "6. PC판 볼트는 M5 납작 머리 (모터 쪽 틈 4)."]): S.TX((18, 48-i*4.6), 2.4, n, 0)
+for i, n in enumerate(["NOTE", "1. 베어링 UCTM205A 치수는 판매처 치수표 값 (볼트 150 × 82, 조절 55).", "2. 모터는 참고도면 크기. 카바는 몸체에, PC판은 카바에 볼트로 조립.", "3. BKT 장공 가운데를 베어링 센터(1100)에 맞춰 용접.", "4. 카바는 몸체 바깥면에 M8 용접 볼트를 세워 고정 (안쪽으로 나오면 체인에 닿음).", "5. 회전 방지 핀은 M12 볼트 + 이중 너트 (약 55 길이, 구매). *는 가정한 크기.", "6. PC판 볼트는 M5 납작 머리 (모터 쪽 틈 4).", "7. 39번 스프로킷 2060 8T 2EA (구매, 축 구멍 25). 피치원 %.1f, 바깥지름 약 %.0f." % (2*PCR, SOD)]): S.TX((18, 48.5-i*4.3), 2.4, n, 0)
 finish(S, 6, "레이저 가공도면-6", k)
