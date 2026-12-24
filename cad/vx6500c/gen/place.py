@@ -33,15 +33,15 @@ def segs(prims):
         for p, q in zip(P, P[1:]): A.append(p); B.append(q); W.append(w); G.append(g)
         g += 1
     for k, lay, d in prims:
-        w = WEIGHT.get(lay, 2.5)
+        w = WEIGHT.get(lay, 4)
         if k == "l": add(d, w)
         elif k == "c": arc(d[0], d[1], 0, 360, w)
         elif k == "a": arc(*d, w)
         elif k == "h": [add(list(lp)+[lp[0]], 6) for lp in d]
         elif k == "dh":
-            p, q, y = d[:3]; e = 1.5 if y > p[1] else -1.5; add([(p[0], y), (q[0], y)], 2.5); add([p, (p[0], y+e)], 2.5); add([q, (q[0], y+e)], 1.5)
+            p, q, y = d[:3]; e = 1.5 if y > p[1] else -1.5; add([(p[0], y), (q[0], y)], 4); add([p, (p[0], y+e)], 4); add([q, (q[0], y+e)], 1.5)
         elif k == "dv":
-            p, q, x = d[:3]; e = 1.5 if x > p[0] else -1.5; add([(x, p[1]), (x, q[1])], 2.5); add([p, (x+e, p[1])], 2.5); add([q, (x+e, q[1])], 1.5)
+            p, q, x = d[:3]; e = 1.5 if x > p[0] else -1.5; add([(x, p[1]), (x, q[1])], 4); add([p, (x+e, p[1])], 4); add([q, (x+e, q[1])], 1.5)
         elif k == "ld": add([d[0], d[1], d[2]], 1.5)
     return np.array(A, float), np.array(B, float), np.array(W, float), np.array(G)
 
@@ -57,7 +57,7 @@ def cost(s, C, S, others):
         out += (np.maximum.reduceat(hit, st, axis=1)*w[st]).sum(1)
     for o in others:
         if (np.abs(o.c+o.off-C.mean(0)) > (o.hx+s.hx+np.ptp(C[:, 0])/2+2, o.hy+s.hy+np.ptp(C[:, 1])/2+2)).any(): continue
-        Q = o.c+o.off+o.pts; d = np.sqrt(((P[:, :, None]-Q)**2).sum(-1)).min((1, 2)); out += 12*(d < s.r+o.r+.12*min(s.h, o.h))
+        Q = o.c+o.off+o.pts; d = np.sqrt(((P[:, :, None]-Q)**2).sum(-1)).min((1, 2)); out += 30*(d < s.r+o.r+(.45 if "t" in (s.kind, o.kind) and "d" in (s.kind, o.kind) else .12)*min(s.h, o.h))
     if s.cell:
         x1, y1, x2, y2 = s.cell; out += 25*((C[:, 0]-s.hx < x1+.6) | (C[:, 0]+s.hx > x2-.6) | (C[:, 1]-s.hy < y1+.6) | (C[:, 1]+s.hy > y2-.6))
     return out

@@ -8,7 +8,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R29_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R30_"
 DATE = "2026-12-24"
 rad = math.radians
 
@@ -232,7 +232,7 @@ def wrap(l, n=900):
 SHEETS = []
 def finish(S, n, title, k, mat="SS400"):
     title_block(S, title, "VX6500C 칩 컨베이어", mat, "1 SET", "미확정", "미산출", "1:%d" % k, DATE)
-    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R29-%02d" % n)
+    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R30-%02d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_%02d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -337,7 +337,7 @@ S.LY("TEXT")
 cell(S, 224, 190, 406, 271, 4, "HEAD BOTTOM PLATE", "SS400 2.3t / 1EA (절곡품)")
 R4 = RU+T-D
 A = V(S, 236, 208, k); A.poly(BPSEC); A.da(BPO[0], BPO[1], 4); A.da(BPO[1], BPO[2], 4); A.dh(BP[0], BP[2], 197); A.dh(BP[0], BP[1], 202.5); A.dv((BP[2][0], BP[2][1]), BPO[1], 316)
-S.LY("TEXT"); S.TX((A(BP[1][0]+6, 26)), 2.4, "%.1f%%%%d" % BPB, 0); S.TX((A(BP[1][0]+6, 10)), 2.2, "안쪽 R2.3", 0); S.TX((A(6, -30)), 2.0, "경사 쪽", 0); S.TX((A(BP[2][0]-6, -30)), 2.0, "HEAD 쪽", 2)
+S.LY("TEXT"); S.TX((A(BP[1][0]+6, 26)), 2.4, "%.1f%%%%d" % BPB, 0); S.TX((A(BP[1][0]+6, 10)), 2.2, "안쪽 R2.3", 0); S.TX((A(-8, -6)), 2.0, "경사", 2); S.TX((A(BP[2][0]-6, -30)), 2.0, "HEAD", 2)
 TEE, t0_ = teeth(); td = max(q[1] for q in TEE if 30 < q[0] < WI-30 and q[1] < 60)
 B = V(S, 328, 206, 6); B.poly(TEE); B.line((0, BP2-.85), (WI, BP2-.85), "HIDDEN")
 B.dh((0, BPF), (WI, BPF), 258.5); B.dv((WI, 0), (WI, BPF), 384); B.dv((WI, 0), (WI, BP2-.85), 375); B.dh((t0_, td), (t0_+125, td), 193, "5 × 25 = 125"); B.dh((0, 0), (t0_, td), 199)
@@ -1124,7 +1124,7 @@ for y, t_ in ((r1-8, "#31A 16 × 32"), (44.2, "#31B 4.5 × 29"), (r2-2.2, "#31C 
 for i, (q, nm, w, sp) in enumerate((("A", "아래", RW, "16t × 32"), ("B", "되돌림 누름", RWB, "4.5t × 29"), ("C", "받침", RWB, "4.5t × 29"), ("D", "누름", RW, "12t × 32"))):
     x1 = 14+i*98; ra, rb = URL[q]; cell(S, x1, 54, x1+98, 152, "31"+q, "하곡 레일 %s (%s)" % (q, nm), "SS400 %s / 2EA (롤 벤딩, 좌우 같음)" % sp)
     A = V(S, x1+22, 78+rb/4*0+rb/3, 3); g_ = rr((0, 0), (ra, rb), -90, -30, gap=HGAP); A.poly(g_)
-    A.ld(arc((0, 0), ra, -62, -62, 1)[0], 118, 12, 0, "안쪽 R%.1f" % ra); lo, hi = g_[0], g_[30]; A.dh(lo, hi, 71)
+    A.ld(arc((0, 0), ra, -62, -62, 1)[0], 118, 8 if ra > 225 else 12, 0, "안쪽 R%.1f" % ra); lo, hi = g_[0], g_[30]; A.dh(lo, hi, 71)
     B = V(S, x1+9, 117, 1.0); a_, b_ = 0, rb-ra
     pp = [(0, 0), (w, 0), (w, b_), (0, b_)]
     if q == "A": pp = [(0, 0), (w, 0), (w, b_-3), (w-3, b_), (0, b_)]
