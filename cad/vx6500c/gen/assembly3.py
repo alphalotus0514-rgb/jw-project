@@ -40,7 +40,7 @@ put([h_[1]] + HEAD[i_[-1]+1:] + HEAD[:i_[0]] + [h_[0]], "H", False); put([(CH[0]
 put(arc(CB, RB, -90, -30), closed=False)
 put(TS, "T"); put(arc((0, RT), RT, 270, 90, 30) + [(10, 2*RT), (LT, D)], "T", False)
 put([(0, KB[1]), KB, (top[0]+KU[0], top[1]+KU[1]), (top[0]+XE, top[1]+HH+NK), (top[0]+XE, top[1]+HH+NK+T), (top[0]+KU[0]-1.3, top[1]+HH+NK+T), (KB[0]-1.3, KB[1]+T), (0, KB[1]+T)])
-put(SKL, "S"); put([(0, D+SH_), (0, D+115), (-TOT, D+115), (-TOT, D+SH_)], closed=False)
+put(SKO, "S", False); put([(0, D+SH_), (0, D+115), (-TOT, D+115), (-TOT, D+SH_)], closed=False)
 put([(-330, 28), (0, 28), (0, 83), (-330, 83)], lay="HIDDEN")
 A.poly([(gx+x, 310+y) for x, y in LEG]); A.rect(gx, 210, gx+50, 310)
 u = gx+25; A.rect(u-25, 204, u+25, 210); A.rect(u-12, 128, u+12, 204); A.rect(u-18, 170, u+18, 204); A.rect(u-35, 118, u+35, 128)

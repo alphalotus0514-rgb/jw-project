@@ -47,6 +47,8 @@ SUB = {"장공 폭 40 (앞쪽 터짐)": "장공 폭 40", "#40 KEY 8 × 7 × 80 (
        "안쪽 면 마킹 치수는 07장": "마킹 치수는 위 용접 1", "KEY #40은 09장에 있음.": "KEY #40은 이 장에 있음.", "BKT 위치 치수는 04장, 06장.": "", "경사 프레임 단면은 10장.": "",
        "TAIL 가이드, 브라켓, PULLEY(#41~#44)는 16장에 크게 그림.": "가이드, 브라켓, PULLEY(#41~#44)는 오른쪽 그림과 A-A 단면.",
        "롤러 바깥지름": "롤러 지름", "이뿌리원 지름": "이뿌리 지름", "긴 쪽이 경사 쪽. 축은 앞(HEAD 끝)에서 끼움.": "긴 쪽이 경사 쪽", "카바를 떼고 축을 앞뒤로 조절. 축 자리는 HEAD 끝에서 80~139.": "축 자리는 HEAD 끝에서 80~139"}
+FIX = {("04", "107C 누름 (윗면에 붙임)"): ((60.5, 251), (57, 251)), ("04", "107B 받침, 윗면 R197.8"): ((63.5, 257), (57, 257)), ("04", "107A 아래, 윗면 R152.3"): ((58.5, 245), (57, 245)),
+       ("04", "5 × 25 = 125"): (258, 122.6), ("05", "양쪽 둘레 용접 3 (2곳)"): ((60.65, 126.56), (64.82, 126.56))}
 def n0_(old, now): return .3 < now-old < 12
 class One(Page):
     """묶음을 줄여(f) 칸에 맞춰 놓는 장"""
@@ -167,6 +169,12 @@ class One(Page):
     def check(s, tag):
         """겹치는 글자를 옮기고, 남은 것을 알린다"""
         place.solve(s.labs, s.prims, s.moved)
+        for b in s.labs:                                 # 캐드에서 보고 정한 자리
+            f = FIX.get((tag[:2], b.text)); i, j = b.ref
+            if not f: continue
+            k_, l_, d = s.prims[i]
+            if b.kind == "l": p2, p3 = f; s.prims[i] = (k_, l_, (d[0], p2, p3)+d[3:]); s.out[j] = '(LDR %s %s %s "%s")' % (s.p(d[0]), s.p(p2), s.p(p3), d[3])
+            else: b.off = np.array(f, float)-b.c; b.cost = 0; s.moved(b)
         n = sum(1 for b in s.labs if np.hypot(*b.off) > 0); hs = [b.h for b in s.labs]
         print("== %s: 글자 %d, 옮긴 것 %d, 가장 작은 글자 %.1f" % (tag, len(s.labs), n, min(hs)))
         for b in s.labs:
@@ -206,7 +214,7 @@ A.dh((XS-BX[0], YS-BH/2), (XE, 0), yb-14); A.dh((XS-BX[1], YS-BH/2), (XS-BX[0], 
 A.dv((XE, 0), (XS, YS), xr+7); A.dv((XS, YS), (XE, HH), xr+7); A.dv((XE, HH), (XE-BE0, HH+80), xr+7); A.dv((XM+TW/2, YS-TY), (XS, YS), xr+13); A.dv((XS, YS-PIN), (XS, YS), xr+19); A.dv((XE, 0), (XE, HH), xr+25)
 ldt(A, (XS-BX[1]+8, YS+20), A(40, 215), 0, "#34 베어링 BKT"); ldt(A, (XM-TW/2+4, YS-PIN-10), A(20, -32), 0, "#35 모터 BKT"); ldt(A, (XE-BE1+20, HH+50), A(20, 250), 0, "#24 전기박스 BKT")
 
-view(S, "hweldf", 0, 0, 120, 130, "용접 3: 좌우 자리 (1:4, HEAD 쪽에서 봄)", 80)
+view(S, "hweldf", 0, 0, 120, 130, "용접 3: 좌우 자리 (1:4, HEAD 쪽)", 80)
 k = P_.k = 4; B = V(S, 40, 40, k); hh = T/2
 for m in (-1, 1):
     x = lambda d: m*(W/2-d); w = lambda d: m*(WI/2-d)

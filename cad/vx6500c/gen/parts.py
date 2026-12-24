@@ -404,6 +404,7 @@ IN = T + FL                                     # 몸체 바깥에서 윗날개 
 RZ = 2*RT - D; TL = LT - 10                     # TAIL COVER 가 몸체보다 높은 양, 경사 길이
 CUT = RS*TL/RZ
 SKL = [(LT, 0), (TOT, 0), (TOT, SH_), (0, SH_), (0, RS), (LT-CUT, RS)]          # 긴 쪽 (원점 TAIL 중심)
+SKO = [(LT-CUT-.03, RS)]+[SKL[5]]+SKL[:4]+[(0, 29.65)]                              # 조립도: 테일 둥근 부분에 가린 선은 뺌 (주원 님 수정)
 SKS = [(LT, 0), (TOT-200, 0), (TOT-200, SH_), (0, SH_), (0, RZ), (10, RZ)]              # 짧은 쪽
 PLL = [(IN, 0), (OL, RS), (OL, SH_), (IN, SH_)]             # SKIRT 막음판 (짧은 쪽, 긴 쪽 두 장)
 PLS = RS/(IN+OR); PLZ = T*math.hypot(1, PLS)     # 긴 쪽은 #16 안쪽 면에 맞춤 (두께만큼 작게)
@@ -487,7 +488,7 @@ S.CENTERX(A(*M((XS, YS), "H")), 4)
 # 덮개
 put([(0, KB[1]), KB, (top[0]+KU[0], top[1]+KU[1]), (top[0]+XE, top[1]+HH+NK), (top[0]+XE, top[1]+HH+NK+T), (top[0]+KU[0]-1.3, top[1]+HH+NK+T), (KB[0]-1.3, KB[1]+T), (0, KB[1]+T)])
 # 스커트, 막음판
-put(SKL, "S"); put([(0, D), (-T, D), (-T, KB[1]+T), (0, KB[1]+T)]); put([(0, 2*RT), (T, 2*RT), (T, D+SH_), (0, D+SH_)], "T");
+put(SKO, "S", False); put([(0, D), (-T, D), (-T, KB[1]+T), (0, KB[1]+T)]); put([(0, 2*RT), (T, 2*RT), (T, D+SH_), (0, D+SH_)], "T");
 # 레그, 각파이프, 캐스터
 g = (top[0]-120, top[1]-240*U[1]); gx = M(g)[0]
 A.poly([(gx+x, 310+y) for x, y in LEG]); A.line((gx+3.2, 312), (gx+3.2, 795), "HIDDEN"); A.rect(gx, 210, gx+50, 310)
@@ -495,7 +496,7 @@ u = gx+25; A.rect(u-25, 204, u+25, 210); A.rect(u-12, 128, u+12, 204); A.rect(u-
 S.LY("OUTLINE"); S.CIR(A(u+10, 50), 50/k); S.CIR(A(u+10, 50), 12/k); A.poly([(u-22, 118), (u+2, 42), (u+18, 42), (u+30, 118)], False)
 # 전기박스 BKT, 전기박스
 put([(XE-BE0, HH), (XE-BE0, HH+80), (XE-BE1, HH+80), (XE-BE1, HH)], "H"); put([(XE-BE0, HH+80), (XE-BE0, HH+200), (XE-BE1, HH+200), (XE-BE1, HH+80)], "H", True, "PHANTOM")
-put([(XE, HH+NK+T), (XE+T, HH+NK+T), (XE+T, HH+NK+T-DH), (XE, HH+NK+T-DH)], "H"); put([(0, D+15), (-TOT, D+15), (-TOT, D+115), (0, D+115)], lay="PHANTOM")
+put([(XE, HH+NK+T), (XE+T, HH+NK+T), (XE+T, HH+NK+T-DH), (XE, HH+NK+T-DH)], "H"); put([(-TOT, D+29.65), (-TOT, D+115), (0, D+115), (0, D+15), (52.15-TOT, D+15)], closed=False, lay="PHANTOM")
 def bal(p, at, ang, ln, n): S.BAL(A(*M(p, at)), ang, ln, n)
 bal((-1100, 48), "B", 70, 22, 1); bal((o[0]+nu(48, 420)[0], o[1]+nu(48, 420)[1]), "B", 0, 40, 2); bal((XE-60, 40), "H", -100, 16, 3)
 bal((BP[1][0]+70, 29), "H", -100, 26, 4); bal(arc(CH, RU+T, 118, 118, 1)[0], "H", 20, 26, 5); bal((60, HH+20), "H", 60, 18, 6)
