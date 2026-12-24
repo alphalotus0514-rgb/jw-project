@@ -2,6 +2,7 @@
 """VX6500C 칩 컨베이어 조립도, 제3각법 (평면도 / 정면도 / 좌측면도). 부품 번호 없음.
 사용: python3 assembly3.py ..   → vx6500c_assembly3_src.lsp"""
 from parts import *
+g = (top[0]-120, top[1]-240*U[1])
 class VC(V):                                          # 평면도: 전기박스에 가린 가로·세로 선은 잘라 냄
     box = None
     def line(s, a, b, lay="OUTLINE"):
@@ -37,10 +38,10 @@ h_ = (XS-CX_[0]+CFL, YS+SLR), (XS-CX_[0]+CFL, YS-SLR)
 put([h_[1]] + HEAD[i_[-1]+1:] + HEAD[:i_[0]] + [h_[0]], "H", False); put([(CH[0], HTP), (XE, HTP), (XE, HH+NK), (CH[0], HH+NK)], "H"); put(SKU, "H"); put(PNB); put(SKB)
 put(arc(CB, RB, -90, -30), closed=False)
 put(TS, "T"); put(arc((0, RT), RT, 270, 90, 30) + [(10, 2*RT), (LT, D)], "T", False)
-put([(0, D+NK), KB, (top[0]+KU[0], top[1]+KU[1]), (top[0]+XE, top[1]+HH+NK), (top[0]+XE, top[1]+HH+NK+T), (top[0]+KU[0]-1.3, top[1]+HH+NK+T), (KB[0]-1.3, D+NK+T), (0, D+NK+T)])
+put([(0, KB[1]), KB, (top[0]+KU[0], top[1]+KU[1]), (top[0]+XE, top[1]+HH+NK), (top[0]+XE, top[1]+HH+NK+T), (top[0]+KU[0]-1.3, top[1]+HH+NK+T), (KB[0]-1.3, KB[1]+T), (0, KB[1]+T)])
 put(SKL, "S"); put([(0, D+SH_), (0, D+115), (-2300, D+115), (-2300, D+SH_)], closed=False)
 put([(-T, D+SH_-30), (0, D+SH_-30), (0, D+SH_+30), (-T, D+SH_+30)], "T")
-put([(-260, 30), (0, 30), (0, 85), (-260, 85)], lay="HIDDEN")
+put([(-330, 28), (0, 28), (0, 83), (-330, 83)], lay="HIDDEN")
 A.poly([(gx+x, 310+y) for x, y in LEG]); A.rect(gx, 210, gx+50, 310)
 u = gx+25; A.rect(u-25, 204, u+25, 210); A.rect(u-12, 128, u+12, 204); A.rect(u-18, 170, u+18, 204); A.rect(u-35, 118, u+35, 128)
 S.LY("OUTLINE"); S.CIR(A(u+10, 50), 50/k); S.CIR(A(u+10, 50), 12/k); A.poly([(u-22, 118), (u+2, 42), (u+18, 42), (u+30, 118)], False)
@@ -69,11 +70,11 @@ P.line((OX, -W2-OR), (OX, W2-OL)); P.line((xt, -W2-OR), (xt, W2-OL))
 P.rect(OX, -W2-OR, xt, -W2-OR+T); P.rect(OX, -W2-OR-5, xt, -W2-OR)      # 긴 스커트, 우레탄판
 P.rect(OX+200, W2-OL-T, xt, W2-OL)                                       # 짧은 스커트
 P.line((x1, -W2), (x1, -NI)); P.line((x1, W2), (x1, NI)); P.poly([(x1, -W2), (xt+RT, -W2), (xt+RT, W2), (x1, W2)], False)
-P.rect(OX, W2, OX+260, W2+30); P.line((OX, W2+30-T), (OX+260, W2+30-T))  # 드레인
+P.rect(OX, W2, OX+330, W2+30); P.line((OX, W2+30-T), (OX+330, W2+30-T))  # 드레인
 for b in BARS:                                                           # 연결 BAR, 부유 방지판
     c = x1-b; P.rect(c-156, -NI, c+156, NI); P.rect(c-156, -PW/2, c+156, PW/2, "HIDDEN")
     for q in (-125, 125): P.line((c+q, -NI), (c+q, NI), "THIN")
-P.rect(OX+91, -NI, OX+129, NI)
+P.rect(OX+346, -NI, OX+384, NI)
 for m in (-1, 1):                                                        # 베어링 카바, PC판
     P.poly([(sx+CX_[0], m*W2), (sx+CX_[0], m*(W2+CDP)), (sx+CX_[1], m*(W2+CDP)), (sx+CX_[1], m*W2)], False); P.poly([(sx-70, m*(W2+CDP)), (sx-70, m*(W2+CDP+3)), (sx+70, m*(W2+CDP+3)), (sx+70, m*(W2+CDP))], False)
     P.poly([(sx+CX_[0], m*(W2+T)), (sx+CX_[0]-CFL, m*(W2+T)), (sx+CX_[0]-CFL, m*W2)], False); P.poly([(sx+CX_[1], m*(W2+T)), (sx+CX_[1]+CFL, m*(W2+T)), (sx+CX_[1]+CFL, m*W2)], False)
@@ -120,7 +121,7 @@ S.LY("TEXT"); S.TX(P(OX+1150, -W2-OR-55), 2.2, "긴 스커트 + 우레탄판", 1
 S.TX(P(sx+175, W2+200), 2.2, "축상 모터", 0); S.TX(A(220, HB+HH+140), 1.7, "전기박스", 1)
 for i, n in enumerate(["NOTE", "1. 바닥~베어링 센터 1100, 경사 프레임 800 기준. ( )는 계산한 값.", "2. 모터는 참고도면 크기. 베어링은 UCTM205A, 체인은 그리지 않음.", "3. 전기박스와 캐스터는 자리 표시용 모양."]): S.TX((18, 47-i*5), 2.4, n, 0)
 title_block(S, "조립도 (제3각법)", "VX6500C 칩 컨베이어", "SS400", "1 SET", "미확정", "미산출", "1:%d" % k, DATE, (), "")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_조립도_3각법_R7", "VX6500C-ASSY3-R7")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_조립도_3각법_R8", "VX6500C-ASSY3-R8")
 src = "\n".join(wrap(l) for l in S.out) + "\n"; assert max(map(len, src.split("\n"))) < 1500
 open(os.path.join(OUT, "vx6500c_assembly3_src.lsp"), "w", encoding="utf-8").write(src)
 preview(S, "/tmp/w/assy3.png")
