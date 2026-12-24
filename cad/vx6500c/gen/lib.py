@@ -4,11 +4,11 @@ import math, sys
 
 COL = {"외형선": "k", "숨은선": "g", "중심선": "r", "가상선": "m", "치수선": "0.5", "문자": "c",
        "가는선": "c", "해치": "0.6", "3D": "k", "3D가는선": "0.6", "도면틀": "r", "도면틀_굵게": "r",
-       "로고": "b", "로고2": "orange"}
-LW = {"외형선": 1.0, "도면틀_굵게": 1.0, "3D": 0.8}
+       "로고": "b", "로고2": "orange", "레이저마킹": "tab:orange"}
+LW = {"외형선": 1.0, "도면틀_굵게": 1.0, "3D": 0.8, "레이저마킹": 1.0}
 LMAP = {"OUTLINE": "외형선", "HIDDEN": "숨은선", "CENTER": "중심선", "PHANTOM": "가상선", "DIM": "치수선",
         "TEXT": "문자", "THIN": "가는선", "HATCH": "해치", "ISO": "3D", "ISOTHIN": "3D가는선",
-        "LOGO": "로고", "LOGO2": "로고2"}
+        "LOGO": "로고", "LOGO2": "로고2", "MARK": "레이저마킹"}
 
 
 SC_PREV = 1
@@ -191,7 +191,7 @@ def lisp_header(title):
 (setq *LMAP* '(("OUTLINE" . "외형선") ("OUT-S" . "외형선") ("HIDDEN" . "숨은선") ("HID" . "숨은선")
                ("CENTER" . "중심선") ("PHANTOM" . "가상선") ("DIM" . "치수선") ("TEXT" . "문자")
                ("THIN" . "가는선") ("HATCH" . "해치") ("ISO" . "3D") ("ISOTHIN" . "3D가는선")
-               ("LOGO" . "로고") ("LOGO2" . "로고2")))
+               ("LOGO" . "로고") ("LOGO2" . "로고2") ("MARK" . "레이저마킹")))
 (defun LY (n / m)
   (setq m (cdr (assoc n *LMAP*)))
   (if (null m) (setq m n))
@@ -217,6 +217,7 @@ def lisp_header(title):
 (MKLAY "도면틀_굵게" "1"  "0.50" nil)
 (MKLAY "로고"        "5"  "0.25" nil)
 (MKLAY "로고2"       "30" "0.25" nil)
+(MKLAY "레이저마킹"  "4"  "0.30" "PHANTOM2")
 (setvar "DIMCLRD" 0) (setvar "DIMCLRE" 0) (setvar "DIMCLRT" 4)
 ;;; ===== end standard block =====
 (command "_.WIPEOUT" "_F" "_OFF")
@@ -348,7 +349,7 @@ def preview(S, fn):
         z[0] += 1; return z[0]
     for kind, lay, d in S.prims:
         c = COL.get(lay, "k"); lw = LW.get(lay, 0.4)
-        ls = "--" if lay == "숨은선" else ("-." if lay in ("중심선", "가상선") else "-")
+        ls = "--" if lay == "숨은선" else ("-." if lay in ("중심선", "가상선", "레이저마킹") else "-")
         if kind == "l":
             xs, ys = zip(*d); ax.plot(xs, ys, c, lw=lw, ls=ls, zorder=zz())
         elif kind == "w":
