@@ -8,7 +8,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R32_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R33_"
 DATE = "2026-12-24"
 rad = math.radians
 
@@ -232,7 +232,7 @@ def wrap(l, n=900):
 SHEETS = []
 def finish(S, n, title, k, mat="SS400"):
     title_block(S, title, "VX6500C 칩 컨베이어", mat, "1 SET", "미확정", "미산출", "1:%d" % k, DATE)
-    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R32-%02d" % n)
+    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R33-%02d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_%02d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -532,7 +532,8 @@ allr = [Z("헤드"), ("#3", "HEAD PANEL", "2.3t", "좌우 각1"), ("#4", "HEAD B
         Z("직선"), ("#1", "STRAIGHT FRAME", "2.3t", "1"), ("#28", "직선 아래 레일", "3.2t", "2"), ("#29", "직선 위 레일", "3.2t", "2"), ("#15", "연결 BAR", "FB38 × 6t", "7*"), ("#33", "부유 방지판", "2.3t*", "3"), ("#14", "DRAIN CHUTE", "2.3t", "1*"), ("#16", "TAIL SKIRT 긴 쪽", "2.3t", "1"), ("#17", "TAIL SKIRT 짧은 쪽", "2.3t", "1"), ("#27", "스커트 우레탄판", "우레탄 5t*", "1"),
         Z("테일"), ("#11", "TAIL FRAME", "2.3t", "좌우 각1"), ("#12", "TAIL COVER", "2.3t", "1"), ("#19", "TAIL END 막음판", "2.3t", "1"), ("#25", "TAIL 보조 SKIRT", "2.3t*", "1"), ("#151", "TAIL 연결 BAR", "FB65 × 6t", "1"), ("#41", "TAIL 가이드1", "16t", "2"), ("#42", "TAIL 가이드2", "16t", "2"), ("#43", "PULLEY 브라켓", "3.2t", "2"), ("#44", "TAIL PULLEY", "S45C %%c47", "2"),
         Z("다리발"), ("#20", "LEG", "3.2t", "1"), ("#21", "각파이프 100 × 50", "3.2t", "1"), ("#22", "각파이프 막음판", "2.3t", "2"), ("#23", "너트 받침", "6t", "2")]
-def table(rows, x0, yt, ws, hd, rh=4.4, h=2.1):
+def table(*a): table_on(S, *a)
+def table_on(S, rows, x0, yt, ws, hd, rh=4.4, h=2.1):
     xs = [x0]
     for w in ws: xs.append(xs[-1]+w)
     S.LY("THIN")
