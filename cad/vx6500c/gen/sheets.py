@@ -81,8 +81,9 @@ class One(Page):
             for side in (1, -1):
                 got = []
                 for y in sorted((y for sd, y in rows if sd == side), key=lambda v: v*side):
-                    n = y*s.f*side; sp = rows[(side, y)]; e = max(a[2]*side for a in sp)
-                    if .5 < n-e < 4.4 and lib.DIMTXT < 3: n = e+4.4
+                    n = y*s.f*side; sp = rows[(side, y)]; sv = lambda b: any(a[0] < b[1]-.5 and b[0] < a[1]-.5 for a in sp)
+                    es = [b[2]*side for (sd, _), v in rows.items() if sd == side for b in v if sv(b) and n-b[2]*side > .3]; e = max(es) if es else -1e9
+                    if n-e < 4.9 and lib.DIMTXT < 3: n = e+4.9
                     for old, new, sq in got:
                         if n0_(old, y*s.f*side) and any(a[0] < b[1]-.5 and b[0] < a[1]-.5 for a in sp for b in sq): n = max(n, new+gap)
                     got.append((y*s.f*side, n, sp)); s.lev[(g, side, y)] = n*side/s.f
@@ -155,7 +156,7 @@ class One(Page):
         n = sum(1 for b in s.labs if np.hypot(*b.off) > 0); hs = [b.h for b in s.labs]
         print("== %s: 글자 %d, 옮긴 것 %d, 가장 작은 글자 %.1f" % (tag, len(s.labs), n, min(hs)))
         for b in s.labs:
-            if b.cost >= 6 and not (b.fixed and b.cell is None): print("   %s %s (%.0f, %.0f) 점수 %.1f" % (b.kind, b.text, b.c[0]+b.off[0], b.c[1]+b.off[1], b.cost))
+            if b.cost >= 5 and not (b.fixed and b.cell is None): print("   %s %s (%.0f, %.0f) 점수 %.1f" % (b.kind, b.text, b.c[0]+b.off[0], b.c[1]+b.off[1], b.cost))
 S = REC
 
 # ================= 헤드 용접 기준 그림 =================
@@ -246,7 +247,7 @@ def base(n, kk, title, sub):
     s = P_.S; lib.SC = kk; q = One(); q.k = kk; q.lfac = None
     q.e(lisp_header("VX6500C sheet %02d" % n).replace("*SC* 15)", "*SC* %d)" % kk).replace("OT_1-15", "OT_1-%d" % kk))
     q.e('(defun DIMAO (p1 p2 pm ov) (command "_.DIMALIGNED" (S2 p1) (S2 p2) "_T" ov (S2 pm)))')
-    q.e('(setvar "DIMTIX" 1) (setvar "DIMSOXD" 0) (setvar "DIMTMOVE" 2) (setvar "DIMTFILL" 1)')
+    q.e('(setvar "DIMTIX" 1) (setvar "DIMSOXD" 0) (setvar "DIMTMOVE" 2)')
     q.e('(defun DTE (p) (command "_.DIMTEDIT" (entlast) (S2 p)))')
     q.LY("TEXT"); q.TX((16, 281.5), 4.6, "VX6500C " + title, 0, True); q.TX((16+twid("VX6500C "+title, 4.6)*1.02+8, 281), 2.4, sub, 0); return q
 def ztab(q, zone, x, yt, ws=(9, 36, 26, 15), rh=3.9, h=2.0, cols=1, rows=None):
@@ -261,7 +262,7 @@ def more(q, rows, x=16, y=20.5, dy=3.8):
     """부품표 밑 여백에 쓰는 설명"""
     q.LY("TEXT")
     for i, t in enumerate(rows): q.TX((x, y-i*dy), 2.1, t, 0)
-def done(q, n, title, kk, mat="SS400"): q.check("%02d %s" % (n, title)); q.e('(if (setq ssd (ssget "_X" (list (cons 0 "DIMENSION")))) (command "_.DRAWORDER" ssd "" "_F"))'); finish(q, n, title, kk, mat)
+def done(q, n, title, kk, mat="SS400"): q.check("%02d %s" % (n, title)); finish(q, n, title, kk, mat)
 
 def row(q, y0, y1, *cells):
     for c in cells: q.fit(c[0], c[1], y0, c[2], y1, **(c[3] if len(c) > 3 else {}))

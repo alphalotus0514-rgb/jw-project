@@ -8,7 +8,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R28_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R29_"
 DATE = "2026-12-24"
 rad = math.radians
 
@@ -232,7 +232,7 @@ def wrap(l, n=900):
 SHEETS = []
 def finish(S, n, title, k, mat="SS400"):
     title_block(S, title, "VX6500C 칩 컨베이어", mat, "1 SET", "미확정", "미산출", "1:%d" % k, DATE)
-    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R28-%02d" % n)
+    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R29-%02d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_%02d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -327,7 +327,7 @@ A.line((SLC-32, YS), (XE+15, YS), "CENTER"); A.line((XS, YS-34), (XS, YS+34), "C
 A.dh(nu(D-T), (XE, 0), 196); A.dh((XS, YS), (XE, 0), 201.5)
 A.dh((CH[0], HH+NK), (XE, HH+NK), 262.5)
 A.dv((XE, 0), (XE, YS), 176); A.dv((XE, 0), (XE, HH), 183); A.dv((XE, HH), (XE, HH+NK), 183)
-A.ld(arc(CH, RU, 120, 120, 1)[0], 135, 12, 0, "R%.1f" % RU); A.ld((SLC-14, YS+14), 150, 14, 0, "R20 (축 홈, 폭 40)"); A.dh((SLC-SLR, YS), (XE, YS+SLR), A(0, YS+38)[1]); A.da((0, 0), nu(D-T), 8)
+A.ld(arc(CH, RU, 120, 120, 1)[0], 135, 12, 0, "R%.1f" % RU); A.ld((SLC-14, YS+14), 150, 14, 0, "R20 (축 홈, 폭 40)"); A.dh((SLC-SLR, YS), (XE, YS-SLR), A(0, YS-60)[1]); A.da((0, 0), nu(D-T), 8)
 S.LY("TEXT"); S.TX(A(-96, 104), 2.2, "끝면 30%%d", 1)
 B = V(S, 198, 207, k)
 B.poly(strip([(h, 0), (h, HH-h), (T+FL-h, HH-h), (T+FL-h, HH+NK-h), (T+FL-LIP, HH+NK-h)]))
@@ -709,7 +709,7 @@ for y0, t_ in ((102, "축 끝 쪽"), (64, "모터 쪽 (축 홈)")):
         for y in (8, 82): S.CIR(A(x, y), 3/k)
     S.LY("TEXT"); S.TX((310, y0+(11 if y0 == 102 else 18.5)), 2.0, t_, 1); S.TX((310, y0+(7 if y0 == 102 else 1.8)), 1.8, "4-%%c6 (124 × 74)" if y0 == 102 else "", 1) if y0 == 102 else None; A.dv((70, 0), (70, 90), 334.5)
     A.dh((-70, 0), (70, 0), y0-5.5)
-    if y0 == 64: S.TX((310, 70), 1.8, "홈 86 × 60, R15", 1)
+    if y0 == 64: S.TX((310, 62), 1.8, "홈 86 × 60, R15", 1)
 S.blk("drvbuy", (342, 54, 406, 138)); S.LY("THIN"); S.RECT(342, 54, 406, 138); S.LY("TEXT"); S.TX((346, 133), 3.2, "구동부 구매품", 0)
 for i, (a, b) in enumerate((("베어링 UCTM205A", "2"), ("축상 기어드모터 0.25kW", "1"), ("  4P 220/380V 1/244", ""), ("베어링 볼트 M8 × 25*", "8"), ("카바 용접 볼트 M8 × 20*", "8"), ("  너트, 와셔 M8", "8"), ("PC판 볼트 M5 × 10*", "8"), ("  너트, 와셔 M5", "8"), ("회전 방지 M12 × 55*", "1"), ("  이중 너트, 와셔 M12", "1조"))): S.TX((346, 126-i*5), 2.3, a, 0); S.TX((401, 126-i*5), 2.3, b, 2)
 S.TX((346, 70), 2.2, "구동축 #38, 스프라켓 #39,", 0); S.TX((346, 66), 2.2, "KEY #40은 09장에 있음.", 0)
