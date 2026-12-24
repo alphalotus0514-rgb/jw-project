@@ -418,7 +418,7 @@ def skirt(y1, y2, no, name, pts, L, w, zt):
 skirt(228, 271, 16, "TAIL SKIRT (긴 쪽, 몸체 밖으로 20)", SKL, TOT, IN+OR, RS)
 skirt(183, 226, 17, "TAIL SKIRT (짧은 쪽, 몸체 안으로 30)", SKS, TOT-200, IN-OL, RZ)
 cell(S, 14, 118, 110, 181, 18, "SKIRT 막음판", "SS400 2.3t / 짧은 쪽 1EA, 긴 쪽 1EA")
-A = V(S, 44, 136, k); assert HK == SH_; A.poly(PLL); A.poly(PLR); A.poly([(IN, 0), (IN, -14), (W-IN, -14), (W-IN, 0)], False, "PHANTOM"); A.poly([(IN-LIP, HK), (IN-LIP, HK+T), (W-IN+LIP, HK+T), (W-IN+LIP, HK)], True, "PHANTOM")
+A = V(S, 44, 136, k); assert HK == SH_; A.poly(PLL); cp = 2/math.hypot(1, PLS); A.poly([PLR[0], (PLR[1][0]-cp, PLR[1][1]-cp*PLS), (PLR[1][0], PLR[1][1]+2), PLR[2], PLR[3]]); A.ld((PLR[1][0]-1, PLR[1][1]+.6), -40, 6, 1, "C2"); A.poly([(IN, 0), (IN, -14), (W-IN, -14), (W-IN, 0)], False, "PHANTOM"); A.poly([(IN-LIP, HK), (IN-LIP, HK+T), (W-IN+LIP, HK+T), (W-IN+LIP, HK)], True, "PHANTOM")
 A.dh((OL, RS), (IN, 0), 127); A.dh((W-IN, 0), PLR[1], 127); A.dh((IN, HK), (W-IN, HK), 150, "(<>)");
 A.dv(PLR[1], PLR[2], 82); A.dv(PLR[0], PLR[2], 89); A.dv((OL, RS), (OL, SH_), A(OL, 0)[0]-4); A.dv((IN, 0), (OL, SH_), A(OL, 0)[0]-11)
 S.LY("TEXT"); S.TX((A(W/2, 20)), 2.2, "뚫림", 1); S.TX((18, 121), 2.2, "점선: TOP COVER와 몸체 자리. 긴 쪽은 #16 안쪽에 끼움.", 0)
