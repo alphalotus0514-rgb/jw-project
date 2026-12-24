@@ -2,9 +2,15 @@
 """Generate AutoLISP for 자동문 조립도 + 부품도, and a matplotlib preview."""
 import math, sys
 
-COL = {"외형선": "k", "숨은선": "g", "중심선": "r", "가상선": "m", "치수선": "0.5", "문자": "c",
-       "가는선": "c", "해치": "0.6", "3D": "k", "3D가는선": "0.6", "도면틀": "r", "도면틀_굵게": "r",
-       "로고": "b", "로고2": "orange", "레이저마킹": "tab:orange"}
+ACI = {"외형선": 7, "숨은선": 93, "중심선": 11, "가상선": 191, "치수선": 153, "문자": 141, "가는선": 252, "해치": 8, "3D": 7,
+       "3D가는선": 252, "도면틀": 252, "도면틀_굵게": 253, "로고": 150, "로고2": 30, "레이저마킹": 40}       # 도면층 색 (R35, 캐드 어두운 배경 기준)
+def aci(n):
+    """AutoCAD 색 번호 → 화면 색"""
+    if n in (1, 3, 5, 7, 8, 30): return {1: "#ff0000", 3: "#00ff00", 5: "#0000ff", 7: "#ffffff", 8: "#808080", 30: "#ff7f00"}[n]
+    if n >= 250: return "#"+("%02x" % (51, 91, 132, 173, 214, 255)[n-250])*3
+    import colorsys
+    v = (1, .65, .5, .3, .15)[n % 10//2]; return "#%02x%02x%02x" % tuple(int(255*c) for c in colorsys.hsv_to_rgb((n//10-1)*15/360, .5 if n % 2 else 1, v))
+COL = {k: aci(v) for k, v in ACI.items()}; BG = "#212830"      # 미리보기도 캐드 화면 색
 LW = {"외형선": 1.0, "도면틀_굵게": 1.0, "3D": 0.8, "레이저마킹": 1.0}
 LMAP = {"OUTLINE": "외형선", "HIDDEN": "숨은선", "CENTER": "중심선", "PHANTOM": "가상선", "DIM": "치수선",
         "TEXT": "문자", "THIN": "가는선", "HATCH": "해치", "ISO": "3D", "ISOTHIN": "3D가는선",
@@ -205,21 +211,21 @@ def lisp_header(title):
 (defun MKLAY (n c lw lt)
   (command "_.-LAYER" "_M" n "_C" c "" "_LW" lw "") (if lt (command "_L" lt "")) (command ""))
 (MKLAY "외형선"      "7"  "0.50" nil)
-(MKLAY "숨은선"      "3"  "0.25" "HIDDEN2")
-(MKLAY "중심선"      "1"  "0.18" "CENTER2")
-(MKLAY "가상선"      "6"  "0.18" "PHANTOM2")
-(MKLAY "치수선"      "9"  "0.18" nil)
-(MKLAY "문자"        "4"  "0.25" nil)
-(MKLAY "가는선"      "4"  "0.18" nil)
+(MKLAY "숨은선"      "93"  "0.25" "HIDDEN2")
+(MKLAY "중심선"      "11"  "0.18" "CENTER2")
+(MKLAY "가상선"      "191"  "0.18" "PHANTOM2")
+(MKLAY "치수선"      "153"  "0.18" nil)
+(MKLAY "문자"        "141"  "0.25" nil)
+(MKLAY "가는선"      "252"  "0.18" nil)
 (MKLAY "해치"        "8"  "0.18" nil)
 (MKLAY "3D"          "7"  "0.35" nil)
-(MKLAY "3D가는선"    "8"  "0.18" nil)
-(MKLAY "도면틀"      "1"  "0.25" nil)
-(MKLAY "도면틀_굵게" "1"  "0.50" nil)
-(MKLAY "로고"        "5"  "0.25" nil)
+(MKLAY "3D가는선"    "252"  "0.18" nil)
+(MKLAY "도면틀"      "252"  "0.25" nil)
+(MKLAY "도면틀_굵게" "253"  "0.50" nil)
+(MKLAY "로고"        "150"  "0.25" nil)
 (MKLAY "로고2"       "30" "0.25" nil)
-(MKLAY "레이저마킹"  "4"  "0.30" "PHANTOM2")
-(setvar "DIMCLRD" 0) (setvar "DIMCLRE" 0) (setvar "DIMCLRT" 4)
+(MKLAY "레이저마킹"  "40"  "0.30" "PHANTOM2")
+(setvar "DIMCLRD" 0) (setvar "DIMCLRE" 0) (setvar "DIMCLRT" 141)
 ;;; ===== end standard block =====
 (command "_.WIPEOUT" "_F" "_OFF")
 (setvar "DIMSCALE" (float *SC*)) (setvar "DIMTXT" @TXT@) (setvar "DIMASZ" @ASZ@) (setvar "DIMGAP" 0.8)
@@ -354,7 +360,7 @@ def preview(S, fn):
         if kind == "l":
             xs, ys = zip(*d); ax.plot(xs, ys, c, lw=lw, ls=ls, zorder=zz())
         elif kind == "w":
-            ax.add_patch(Polygon(d, closed=True, fc="white", ec="none", zorder=zz()))
+            ax.add_patch(Polygon(d, closed=True, fc=BG, ec="none", zorder=zz()))
         elif kind == "c":
             ax.add_patch(Circle(d[0], d[1], fill=False, ec=c, lw=lw, ls=ls, zorder=zz()))
         elif kind == "a":
@@ -364,31 +370,31 @@ def preview(S, fn):
             pt, h, s, j = d
             ha = {0: "left", 1: "center", 2: "right"}[j]
             ax.text(pt[0], pt[1], s.replace("%%c", "Ø").replace("%%d", "°").replace("%%p", "±"), fontsize=h * 3.9,
-                    ha=ha, va="center", color="tab:blue", zorder=zz())
+                    ha=ha, va="center", color=COL["문자"], zorder=zz())
         elif kind == "rt":
-            ax.text(*d[0], d[2].replace("%%d", "°"), fontsize=d[1]*3.9, ha="center", va="center", rotation=d[3], color="tab:blue", zorder=zz())
+            ax.text(*d[0], d[2].replace("%%d", "°"), fontsize=d[1]*3.9, ha="center", va="center", rotation=d[3], color=COL["문자"], zorder=zz())
         elif kind == "h":
             for lp in d:
-                ax.add_patch(Polygon(lp, closed=True, fc="none", ec="0.5", hatch="////", lw=0, zorder=zz()))
+                ax.add_patch(Polygon(lp, closed=True, fc="none", ec=COL["해치"], hatch="////", lw=0, zorder=zz()))
         elif kind == "dh":
             p1, p2, y, ov, v = d[:5]
             for q in (p1, p2):
-                ax.plot([q[0], q[0]], [q[1], y + (1.5 if y > q[1] else -1.5)], "0.5", lw=0.3, zorder=zz())
-            ax.plot([p1[0], p2[0]], [y, y], "0.5", lw=0.3, zorder=zz())
+                ax.plot([q[0], q[0]], [q[1], y + (1.5 if y > q[1] else -1.5)], COL["치수선"], lw=0.3, zorder=zz())
+            ax.plot([p1[0], p2[0]], [y, y], COL["치수선"], lw=0.3, zorder=zz())
             t = (ov.replace("<>", "%g" % round(v, 1)) if ov else "%g" % round(v, 1)).replace("%%c", "Ø")
-            if len(d) > 5: ax.text(*d[5], t, fontsize=DIMTXT*3.9, ha="center", va="center", color="tab:blue", zorder=zz())
-            else: ax.text((p1[0] + p2[0]) / 2, y + 0.8, t, fontsize=DIMTXT*3.9, ha="center", va="bottom", color="tab:blue", zorder=zz())
+            if len(d) > 5: ax.text(*d[5], t, fontsize=DIMTXT*3.9, ha="center", va="center", color=COL["문자"], zorder=zz())
+            else: ax.text((p1[0] + p2[0]) / 2, y + 0.8, t, fontsize=DIMTXT*3.9, ha="center", va="bottom", color=COL["문자"], zorder=zz())
         elif kind == "dv":
             p1, p2, x, ov, v = d[:5]
             for q in (p1, p2):
-                ax.plot([q[0], x + (1.5 if x > q[0] else -1.5)], [q[1], q[1]], "0.5", lw=0.3, zorder=zz())
-            ax.plot([x, x], [p1[1], p2[1]], "0.5", lw=0.3, zorder=zz())
+                ax.plot([q[0], x + (1.5 if x > q[0] else -1.5)], [q[1], q[1]], COL["치수선"], lw=0.3, zorder=zz())
+            ax.plot([x, x], [p1[1], p2[1]], COL["치수선"], lw=0.3, zorder=zz())
             t = (ov.replace("<>", "%g" % round(v, 1)) if ov else "%g" % round(v, 1)).replace("%%c", "Ø")
-            if len(d) > 5: ax.text(*d[5], t, fontsize=DIMTXT*3.9, ha="center", va="center", rotation=90, color="tab:blue", zorder=zz())
-            else: ax.text(x - 0.8, (p1[1] + p2[1]) / 2, t, fontsize=DIMTXT*3.9, ha="right", va="center", rotation=90, color="tab:blue", zorder=zz())
+            if len(d) > 5: ax.text(*d[5], t, fontsize=DIMTXT*3.9, ha="center", va="center", rotation=90, color=COL["문자"], zorder=zz())
+            else: ax.text(x - 0.8, (p1[1] + p2[1]) / 2, t, fontsize=DIMTXT*3.9, ha="right", va="center", rotation=90, color=COL["문자"], zorder=zz())
         elif kind == "ld":
             pt, p2, p3, txt, dd = d
-            ax.plot([pt[0], p2[0], p3[0]], [pt[1], p2[1], p3[1]], "0.5", lw=0.4, zorder=zz())
+            ax.plot([pt[0], p2[0], p3[0]], [pt[1], p2[1], p3[1]], COL["치수선"], lw=0.4, zorder=zz())
             ax.text(p3[0] + (0.8 if dd == 1 else -0.8), p3[1] + 0.6, txt.replace("%%c", "Ø").replace("%%d", "°"), fontsize=DIMTXT*3.9,
-                    ha="left" if dd == 1 else "right", va="bottom", color="tab:blue", zorder=zz())
-    fig.savefig(fn, facecolor="white")
+                    ha="left" if dd == 1 else "right", va="bottom", color=COL["문자"], zorder=zz())
+    fig.savefig(fn, facecolor=BG)
