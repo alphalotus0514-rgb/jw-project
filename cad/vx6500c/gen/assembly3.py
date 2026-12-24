@@ -131,7 +131,7 @@ CL = (CPL-math.pi*(PCR+(RT-PL1)))/2                  # 체인 길이에서 양 �
 SPECS = [("CONVEYOR LENGTH", [("HORIZONTAL", "(%.1f)" % HZ, "mm"), ("VERTICAL", "(%.1f)" % VT_, "mm"), ("INCLINATION", "60", "DEG"), ("CENTER LENGTH", "(%.0f)" % CL, "mm"), ("NUMBER OF", "(%d)" % LINKS, "LINK"), ("TOTAL LENGTH", "(%.1f)" % (OX+TOT+RT), "mm"), ("BEARING HEIGHT", "1100", "mm")]),
          ("FRAME", [("WIDTH", "215", "mm"), ("TYPE", "MT-10 D60 W150", "")]),
          ("CHAIN", [("NO.", "RF2060R A2", ""), ("PITCH", "38.1", "mm"), ("ROW", "2", ""), ("SPROCKET", "8T", "")]),
-         ("CLEAT", [("WIDTH", "-", "mm"), ("HIGHT", "-", "mm"), ("PITCH", "EVERY(     )LINKS", "")]),
+         ("CLEAT", [("WIDTH", "-", "mm"), ("HEIGHT", "-", "mm"), ("PITCH", "EVERY(     )LINKS", "")]),
          ("GEAR MOTOR", [("MOTOR", "-", ""), ("TYPE", "축상 GEARED MOTOR", ""), ("SPECIFICATIONS", "-", ""), ("RATIO", "-", ""), ("SPEED", "-", "M/MIN")]),
          ("", [("BEARING", "UCTM205A", ""), ("MAIN POWER", "-", "")])]
 def vtext(x, y, h, t):                               # 세로 글자
@@ -141,7 +141,7 @@ def spec_table(x0, yt, w1=8, w2=33, w3=55, rh=3.75):
     S.LY("TEXT"); S.TX(((x0+x3)/2, yt-3), 2.9, "SPECIFICATIONS OF CONVEYOR", 1)
     for g_, rows in SPECS:
         n = len(rows); S.LY("THIN"); S.L((x0, y), (x3, y))
-        if g_: S.L((x1, y), (x1, y-n*rh)); vtext(x0+w1/2, y-n*rh/2, 1.7 if len(g_) < 6 else 2.1, g_)
+        if g_: S.L((x1, y), (x1, y-n*rh)); vtext(x0+w1/2, y-n*rh/2, {"FRAME": 1.4, "CHAIN": 1.7, "CLEAT": 1.7}.get(g_, 1.8), g_)
         for i, (a_, b_, u_) in enumerate(rows):
             c = y-i*rh-rh/2; S.LY("THIN")
             if i or not g_: S.L((x1 if g_ else x0, y-i*rh), (x3, y-i*rh)) if i else None
@@ -158,7 +158,7 @@ S.LY("TEXT"); S.TX((120, 66.5), 3.0, "부품 내역", 0)
 for c in range(2): table_on(S, [(str(c*9+i+1),)+q for i, q in enumerate(PL_[c*9:c*9+9])], 120+c*74, 63.5, (7, 27, 28, 10), ("NO", "품명", "규격", "수량"), 4.0, 2.0)
 def balloon(n, p, c):                              # 그림 위 점 p (용지), 동그라미 가운데 c
     d = math.dist(p, c); Sheet.BAL(S, p, math.degrees(math.atan2(c[1]-p[1], c[0]-p[0])), d-3.2, n)
-for n, p, c in ((1, A(60, 1030), (76, 160)), (2, A(620, 850), (171, 171)), (3, A(940, 330), (152, 105)), (4, A(2050, 250), (286, 136)), (5, A(3380, 215), (362, 97)), (6, A(613, 1010), (171, 186)), (7, A(1750, 385), (254, 136)), (8, A(690, 600), (114, 127)), (9, A(130, 1100), (76, 191)),
+for n, p, c in ((1, (99, 174.2), (76, 160)), (2, A(620, 850), (171, 171)), (3, A(940, 330), (152, 105)), (4, A(2050, 250), (286, 136)), (5, A(3380, 215), (362, 97)), (6, A(613, 1010), (171, 186)), (7, A(1750, 385), (254, 136)), (8, (144, 133), (114, 127)), (9, A(130, 1100), (76, 191)),
                 (11, A(118, 1122), (76, 203)), (12, A(265, 1040), (114, 156)), (13, P(sx+230, W2+110), (150, 270)), (16, A(3451.4, 257), (376, 97)), (17, A(600, 60), (118, 95)), (18, A(330, 1330), (130, 209))): balloon(n, p, c)
 title_block(S, "전체 조립도 (제3각법)", "VX6500C 칩 컨베이어", "SS400", "1 SET", "미확정", "미산출", "1:%d" % k, DATE, (), "")
 save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R33_02_전체_조립도_3각법", "VX6500C-R33-02")
