@@ -29,7 +29,7 @@ W2, NI = W/2, W/2-IN                                 # 몸체 반폭, 윗날개 
 
 # ================= 정면도 =================
 def put(pts, at="B", closed=True, lay="OUTLINE"): A.poly([M(q, at) for q in pts], closed, lay)
-A.line((-20, 0), (OX+2300+80, 0), "THIN")
+A.line((-20, 0), (OX+TOT+80, 0), "THIN")
 put([(0, 0), (-LF, 0), (-LF, D), (0, D)])
 put([o, top, (top[0]+nu(D+NK)[0], top[1]+nu(D+NK)[1]), (o[0]+nu(D+NK)[0], o[1]+nu(D+NK)[1])])
 put([(o[0]+nu(D)[0], o[1]+nu(D)[1]), (top[0]+nu(D)[0], top[1]+nu(D)[1])], closed=False)
@@ -39,7 +39,7 @@ put([h_[1]] + HEAD[i_[-1]+1:] + HEAD[:i_[0]] + [h_[0]], "H", False); put([(CH[0]
 put(arc(CB, RB, -90, -30), closed=False)
 put(TS, "T"); put(arc((0, RT), RT, 270, 90, 30) + [(10, 2*RT), (LT, D)], "T", False)
 put([(0, KB[1]), KB, (top[0]+KU[0], top[1]+KU[1]), (top[0]+XE, top[1]+HH+NK), (top[0]+XE, top[1]+HH+NK+T), (top[0]+KU[0]-1.3, top[1]+HH+NK+T), (KB[0]-1.3, KB[1]+T), (0, KB[1]+T)])
-put(SKL, "S"); put([(0, D+SH_), (0, D+115), (-2300, D+115), (-2300, D+SH_)], closed=False)
+put(SKL, "S"); put([(0, D+SH_), (0, D+115), (-TOT, D+115), (-TOT, D+SH_)], closed=False)
 put([(-T, D+SH_-30), (0, D+SH_-30), (0, D+SH_+30), (-T, D+SH_+30)], "T")
 put([(-330, 28), (0, 28), (0, 83), (-330, 83)], lay="HIDDEN")
 A.poly([(gx+x, 310+y) for x, y in LEG]); A.rect(gx, 210, gx+50, 310)
@@ -54,7 +54,7 @@ S.LY("OUTLINE"); S.CIR(A(sx, sy), 24/k)
 motor_side(D_, "HIDDEN")
 
 # ================= 평면도 (아래쪽 = 정면) =================
-xt = OX+2300; x1 = OX+LF
+xt = OX+TOT; x1 = OX+LF
 kx = M(KU, "H")[0]; bx = M(KB)[0]
 ju, jl = M(nu(D), "H")[0], OX-(o[0]+nu(D)[0])        # 경사 프레임 위 끝, 아래 끝 (윗날개 높이)
 by0 = W2 - BX0; P.box = (80, by0-BW, 360, by0)         # 전기박스 받침 (긴 스커트 쪽으로 나감)
@@ -110,8 +110,8 @@ L.line((0, -15), (0, HB+HH+215), "CENTER"); L.line((-W2-195, SH), (W2+75, SH), "
 # ================= 치수, 제목 =================
 A.dv((0, 0), (sx, sy), 84); A.dv((gx, 0), (gx, 800), A(gx, 0)[0]-13)
 A.da(M(g), M(top), 8); A.da(M((top[0]+nu(D+NK)[0], top[1]+nu(D+NK)[1])), M((o[0]+nu(D+NK)[0], o[1]+nu(D+NK)[1])), 8)
-A.dh((OX, YB), (xt, YB), 81); A.dh((0, HB), (OX, YB), 81, "(<>)"); A.dh((0, HB), (xt+RT, YB+RT), 73.5, "(<>)")
-A.dv((xt, YB), (OX+2300, 0), A(xt+130, 0)[0], "(<>)")
+A.dh((OX, YB), (x1, YB), 81); A.dh((0, HB), (OX, YB), 81, "(<>)"); A.dh((0, HB), (xt+RT, YB+RT), 73.5, "(<>)")
+A.dv((xt, YB), (OX+TOT, 0), A(xt+130, 0)[0], "(<>)")
 A.dh((0, HB+HH+NK), (80, HB+HH+80), 210); A.dh((80, HB+HH+80), (360, HB+HH+80), 210)
 P.dv((x1, -W2), (x1, W2), P(xt+130, 0)[0]); P.dv((80, by0-BW), (80, by0), 84)
 L.dh((-200, 0), (200, 0), 81); L.dh((-225, 210), (225, 210), 73.5); L.dh((-W2, HB), (W2, HB), 210)
@@ -121,7 +121,7 @@ S.LY("TEXT"); S.TX(P(OX+1150, -W2-OR-55), 2.2, "긴 스커트 + 우레탄판", 1
 S.TX(P(sx+175, W2+200), 2.2, "축상 모터", 0); S.TX(A(220, HB+HH+140), 1.7, "전기박스", 1)
 for i, n in enumerate(["NOTE", "1. 바닥~베어링 센터 1100, 경사 프레임 800 기준. ( )는 계산한 값.", "2. 모터는 참고도면 크기. 베어링은 UCTM205A, 체인은 그리지 않음.", "3. 전기박스와 캐스터는 자리 표시용 모양."]): S.TX((18, 47-i*5), 2.4, n, 0)
 title_block(S, "조립도 (제3각법)", "VX6500C 칩 컨베이어", "SS400", "1 SET", "미확정", "미산출", "1:%d" % k, DATE, (), "")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_조립도_3각법_R8", "VX6500C-ASSY3-R8")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_조립도_3각법_R9", "VX6500C-ASSY3-R9")
 src = "\n".join(wrap(l) for l in S.out) + "\n"; assert max(map(len, src.split("\n"))) < 1500
 open(os.path.join(OUT, "vx6500c_assembly3_src.lsp"), "w", encoding="utf-8").write(src)
 preview(S, "/tmp/w/assy3.png")
