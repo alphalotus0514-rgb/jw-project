@@ -687,7 +687,7 @@ A.rect(BX[0], -BH/2, BX[1], BH/2); A.poly([(BX[0], SW/2)]+arc((SIN, 0), SW/2, 90
 for m in (-SOUT, DIN): S.CIR(A(m, 0), 12.5/k)
 S.CENTERX(A(0, 0), 5)
 A.dh((-SOUT, 0), (0, 0), 168); A.dh((0, 0), (DIN, 0), 168); A.dh((-130, dy), (0, 0), 160); A.dv((270, dy), (0, 0), A(280, 0)[0])
-A.ld((UF1-30, UW/2), 60, 26, 0, "UCTM205B"); A.ld((BX[0]+10, BH/2), 94, 24, 0, "#34 BKT 10t"); A.ld((UF1+45, -7), -100, 34, 0, "조절 볼트 M14")
+A.ld((UF1-30, UW/2), 60, 26, 0, "UCTM205B"); A.ld((BX[0]+10, BH/2), 94, 24, 0, "#34 BKT 10t"); A.ld((UF1+45, -7), -58, 50, 0, "조절 볼트 M14")
 S.LY("TEXT"); S.TX((136, 146), 2.2, "카바를 떼고 축을 앞뒤로 조절. 축 자리는 HEAD 끝에서 %d~%d." % (XE-XS-SOUT, DLIM), 0)
 view(S, "drv3", 250, 140, 406, 271, "헤드 쪽에서 본 조립, 카바는 단면 (1:4)", 90)
 B = V(S, 334, 200, k)                             # 원점 = 축 중심, 왼쪽 = 모터 쪽
@@ -721,13 +721,13 @@ A.rect(WC-55, -30, WC+55, 30); A.line((CX_[0], CUP-T), (CX_[1], CUP-T), "HIDDEN"
 for x in (WC-62, WC+62):
     for y in (-37, 37): S.CIR(A(x, y), 3/k)
 S.CENTERX(A(0, 0), 3)
-A.dh((CX_[0], -CUP), (0, 0), 77.5); A.dh((0, 0), (CX_[1], -CUP), 77.5); A.dh((CX_[0]-CFL, -CUP), (CX_[1]+CFL, -CUP), 72); A.dh((WC-55, 30), (0, 0), 119); A.dh((0, 0), (WC+55, 30), 119); xr = A(CX_[1]+CFL, 0)[0]; A.dv((CX_[1]+CFL, -CUP), (CX_[1]+CFL, CUP), xr+14); A.dv((WC-55, -30), (WC-55, 30), A(WC-15, 0)[0]); A.dv((CX_[1]+CFL, -CNX/2), (CX_[1]+CFL, CNX/2), xr+6)
+A.dh((CX_[0], -CUP), (0, 0), 78.2); A.dh((0, 0), (CX_[1], -CUP), 78.2); A.dh((WC-55, 30), (0, 0), 119); A.dh((0, 0), (WC+55, 30), 119); xr = A(CX_[1]+CFL, 0)[0]; A.dv((CX_[1]+CFL, -CUP), (CX_[1]+CFL, CUP), xr+14); A.dv((WC-55, -30), (WC-55, 30), A(WC-15, 0)[0]); A.dv((CX_[1]+CFL, -CNX/2), (CX_[1]+CFL, CNX/2), xr+6)
 A.ld((WC+62, 37), 80, 12.2, 1, "4-%%c6 (124×74)")
 S.LY("OUTLINE")
 for x in (CX_[0]-CFL/2, CX_[1]+CFL/2):
     for y in (-50, 50): S.CIR(A(x, y), 4.5/k)
-S.LY("TEXT"); S.TX((236, 65), 2.2, "날개 구멍 4-%%%%c9 (%.0f × 100)" % (CX_[1]-CX_[0]+CFL), 1)
-B = V(S, 229, 55.5, k); h = T/2; a, b = CX_; B.poly(strip([(a-CFL, h), (a+h, h), (a+h, CDP-h), (b-h, CDP-h), (b-h, h), (b+CFL, h)])); B.dv((b+CFL, 0), (b, CDP), xr+14); B.line((b-T, CNZ), (b, CNZ)); B.dv((b+CFL, 0), (b, CNZ), xr+6); ldt(B, (b-T/2, 14), B(b+CFL+6, -20), 1, "옆벽 홈 40 × %.0f" % CNZ)
+S.LY("TEXT"); S.TX((233, 66.5), 2.2, "날개 구멍 4-%%%%c9 (%.0f × 100)" % (CX_[1]-CX_[0]+CFL), 1)
+B = V(S, 229, 59, k); h = T/2; a, b = CX_; B.dh((a-CFL, 0), (b+CFL, 0), 53.5); B.poly(strip([(a-CFL, h), (a+h, h), (a+h, CDP-h), (b-h, CDP-h), (b-h, h), (b+CFL, h)])); B.dv((b+CFL, 0), (b, CDP), xr+14); B.line((b-T, CNZ), (b, CNZ)); B.dv((b+CFL, 0), (b, CNZ), xr+6); ldt(B, (b-T/2, 14), B(b+CFL+6, -20), 1, "옆벽 홈 40 × %.0f" % CNZ)
 A = V(S, 186, 99, k); A.poly(strip([(0, CUP-h), (-CDP+h, CUP-h), (-CDP+h, 30)])); A.poly(strip([(-CDP+h, -30), (-CDP+h, h-CUP), (0, h-CUP)])); A.line((0, -CUP-12), (0, CUP+12), "PHANTOM")   # 세로 단면
 S.LY("TEXT"); S.TX((172, 121), 2.2, "세로 단면", 0); S.TX((172, 77), 2.0, "점선: 몸체", 0)
 cell(S, 284, 54, 340, 138, 37, "PC판*", "투명 PC 3t / 2종 각 1EA")
@@ -748,7 +748,7 @@ for x in UXS:
     for y in (-UQ/2, UQ/2): S.CENTERX(A(x, y), 3)
 yb, yt = A(0, -UW/2)[1], A(0, UW/2)[1]
 A.dh((UXS[0], -UQ/2), (UXS[1], -UQ/2), yb-5, "(<>)"); A.dh((UXS[1], -UQ/2), (UXS[2], -UQ/2), yb-5, "(<>)"); A.dh((UF0, -UW/2), (UF1, -UW/2), yb-10, "(<>)"); A.dv((UF0+10, -UQ/2), (UF0+10, UQ/2), A(UF0, 0)[0]-6, "(<>)"); A.dv((UF0, -UW/2), (UF0, UW/2), A(UF0, 0)[0]-12, "(<>)")
-S.LY("TEXT"); S.TX((A(UF0, 0)[0], yt+3.5), 2.2, "( )는 서은에프에이 제품 치수. 다른 회사 제품은 다시 확인", 0); ldt(A, (UF1-10, UQ/2), A(UF1+7, UQ/2-10), 1, "6-%%c9, 자리 %%c14 깊이 9"); ldt(A, (UF1+40, -7), A(UF1+24, -34), 1, "조절 M14"); ldt(A, (UHR-10, 15), A(UHR+30, 18), 1, "하우징"); A.dh((0, 0), (UBE, 11), yt+12, "(<>)")
+S.LY("TEXT"); S.TX((A(UF0, 0)[0], yt+3.5), 2.2, "( )는 서은에프에이 제품 치수. 다른 회사 제품은 다시 확인", 0); ldt(A, (UF1-10, -UQ/2), A(UF1+11.5, -UQ/2-61), 1, "6-%%c9, 자리 %%c14 깊이 9"); ldt(A, (UF1+40, -7), A(UF1+24, -34), 1, "조절 M14"); ldt(A, (UHR-10, 15), A(UHR+30, 18), 1, "하우징"); A.dh((0, 0), (UBE, 11), yt+12, "(<>)")
 ldt(A, (12.5*cosd(-35), 12.5*sind(-35)), A(52, -24), 1, "(%%c25)")
 A = V(S, 162, 30, k)
 def hz(lp, sc): S.LY("HATCH"); S.HATCH([[A(*q) for q in lp]], sc)
