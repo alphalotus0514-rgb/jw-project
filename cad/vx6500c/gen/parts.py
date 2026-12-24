@@ -7,7 +7,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_부품도면_R21_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_부품도면_R22_"
 DATE = "2026-12-24"
 rad = math.radians
 
@@ -154,7 +154,7 @@ def wrap(l, n=900):
     return "\n".join(out + [cur])
 def finish(S, n, title, k, qty="1 SET", mat="SS400", rows=()):
     title_block(S, title, "VX6500C 칩 컨베이어", mat, qty, "미확정", "미산출", "1:%d" % k, DATE, rows, "제작·조립 도면 보강")
-    save_plot(S, PC + str(n), "VX6500C-R21-PART%d" % n)
+    save_plot(S, PC + str(n), "VX6500C-R22-PART%d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_parts%d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -805,9 +805,9 @@ S.VT(274, 127.5, "모터 BKT, 베어링 BKT 위치 (1:5, 모터 쪽)", 78, 3.4)
 A = VM(S, 330, 101, k); xh = XS-XE                # 원점 = 축 중심, +x = 경사 쪽 (왼쪽), xh = 헤드 끝
 A.poly([(180, -YS), (xh, -YS), (xh, HH-YS), (180, HH-YS)], False); A.poly(BKO); A.rect(-TW/2, -PIN-20, TW/2, -TY); A.poly(slot((0, -PIN), 14, 14+STK)); A.line((-TW/2, -TY-BT), (TW/2, -TY-BT), "HIDDEN")
 S.CENTERX(A(0, 0), 4); A.line((0, -PIN-26), (0, -PIN+16), "CENTER")
-A.dh((xh, -YS), (-TW/2, -PIN-20), 71, "%.0f" % (-TW/2-xh)); A.dh((-TW/2, -PIN-20), (TW/2, -PIN-20), 71)
+A.dh((xh, -YS), (-TW/2, -PIN-20), 71, "%.0f" % (-TW/2-xh)); A.dh((-TW/2, -PIN-20), (0, -PIN-20), 71); A.dh((0, -PIN-20), (TW/2, -PIN-20), 71)
 A.dh((xh, -YS), (BX[0], -BH/2), 64.5); A.dh((BX[0], -BH/2), (BX[1], -BH/2), 64.5); A.dh((xh, -YS), (0, 0), 58)
-A.ld((BX[1]-8, -20), 170, 8, 0, "34 베어링 BKT"); A.ld((TW/2-4, -PIN-12), 190, 22, 0, "35 모터 BKT")
+A.ld((BX[1]-8, -20), 165, 2.6, 0, "34 베어링 BKT"); A.ld((TW/2-4, -PIN-12), 192, 18, 0, "35 모터 BKT")
 B = V(S, 392, 107, 3)                             # 몸체 옆면이 x=0, 모터 쪽이 왼쪽
 B.line((0, -YS), (0, 30)); B.line((T, -YS), (T, 30)); B.line((0, -YS), (18, -YS)); B.line((T, -YS+T), (18, -YS+T))
 B.rect(-BT, -BH/2, 0, 30); B.poly([(0, -TY), (-TD, -TY), (-TD, -PIN-20), (-TD+BT, -PIN-20), (-TD+BT, -TY-BT), (0, -TY-BT)]); B.line((-TD-12, 0), (22, 0), "CENTER"); B.line((-TD-8, -PIN), (-TD+BT+8, -PIN), "CENTER")
