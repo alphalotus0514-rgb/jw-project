@@ -8,7 +8,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R31_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R32_"
 DATE = "2026-12-24"
 rad = math.radians
 
@@ -232,7 +232,7 @@ def wrap(l, n=900):
 SHEETS = []
 def finish(S, n, title, k, mat="SS400"):
     title_block(S, title, "VX6500C 칩 컨베이어", mat, "1 SET", "미확정", "미산출", "1:%d" % k, DATE)
-    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R31-%02d" % n)
+    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R32-%02d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_%02d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -398,7 +398,8 @@ CUT = RS*TL/RZ
 SKL = [(LT, 0), (TOT, 0), (TOT, SH_), (0, SH_), (0, RS), (LT-CUT, RS)]          # 긴 쪽 (원점 TAIL 중심)
 SKS = [(LT, 0), (TOT-200, 0), (TOT-200, SH_), (0, SH_), (0, RZ), (10, RZ)]              # 짧은 쪽
 PLL = [(IN, 0), (OL, RS), (OL, SH_), (IN, SH_)]             # SKIRT 막음판 (짧은 쪽, 긴 쪽 두 장)
-PLR = [(W-IN, 0), (W+OR, RS), (W+OR, SH_), (W-IN, SH_)]
+PLS = RS/(IN+OR); PLZ = T*math.hypot(1, PLS)     # 긴 쪽은 #16 안쪽 면에 맞춤 (두께만큼 작게)
+PLR = [(W-IN, PLZ), (W+OR-T, PLZ+(IN+OR-T)*PLS), (W+OR-T, SH_), (W-IN, SH_)]
 LH, LD = 800.0-310, 151.0; LM = LH - LD*math.tan(rad(60))                          # LEG 높이, 깊이, 꺾임 높이
 LEG = [(0, 0), (50, 0), (LD, LM), (0, LH)]
 BX0, BW, BR = 14.0, 270.0, 40.0                                                    # 전기박스 BKT 왼쪽 자리, 폭, 오른쪽 내림
@@ -418,17 +419,18 @@ skirt(228, 271, 16, "TAIL SKIRT (긴 쪽, 몸체 밖으로 20)", SKL, TOT, IN+OR
 skirt(183, 226, 17, "TAIL SKIRT (짧은 쪽, 몸체 안으로 30)", SKS, TOT-200, IN-OL, RZ)
 cell(S, 14, 118, 110, 181, 18, "SKIRT 막음판", "SS400 2.3t / 짧은 쪽 1EA, 긴 쪽 1EA")
 A = V(S, 44, 136, k); assert HK == SH_; A.poly(PLL); A.poly(PLR); A.poly([(IN, 0), (IN, -14), (W-IN, -14), (W-IN, 0)], False, "PHANTOM"); A.poly([(IN-LIP, HK), (IN-LIP, HK+T), (W-IN+LIP, HK+T), (W-IN+LIP, HK)], True, "PHANTOM")
-A.dh((OL, RS), (IN, 0), 127); A.dh((W-IN, 0), (W+OR, RS), 127); A.dh((IN, HK), (W-IN, HK), 150, "(<>)");
-A.dv((W+OR, RS), (W+OR, SH_), 82); A.dv((W-IN, 0), (W+OR, SH_), 89)
-S.LY("TEXT"); S.TX((A(W/2, 20)), 2.2, "뚫림", 1); S.TX((18, 121), 2.2, "점선: TOP COVER와 몸체 자리. 짧은 쪽 높이는 같음.", 0)
+A.dh((OL, RS), (IN, 0), 127); A.dh((W-IN, 0), PLR[1], 127); A.dh((IN, HK), (W-IN, HK), 150, "(<>)");
+A.dv(PLR[1], PLR[2], 82); A.dv(PLR[0], PLR[2], 89); A.dv((OL, RS), (OL, SH_), A(OL, 0)[0]-4); A.dv((IN, 0), (OL, SH_), A(OL, 0)[0]-11)
+S.LY("TEXT"); S.TX((A(W/2, 20)), 2.2, "뚫림", 1); S.TX((18, 121), 2.2, "점선: TOP COVER와 몸체 자리. 긴 쪽은 #16 안쪽에 끼움.", 0)
 EW, EH = W-OL+OR-2*T, D+SH_-2*RT
+AX0, AXH, AXB = 2*RT+1, D+SH_+30-(2*RT+1), 8.0       # 보조 스커트 아래 끝 (TAIL COVER 위 1), 높이, 볼트 자리
 cell(S, 14, 54, 65, 116, 19, "TAIL END 막음판", "SS400 2.3t / 1EA")
 A = V(S, 20, 78, k); A.rect(0, 0, EW, EH); A.dh((0, 0), (EW, 0), 69); A.dv((EW, 0), (EW, EH), 57)
 cell(S, 67, 54, 110, 116, 25, "TAIL 보조 SKIRT*", "SS400 2.3t / 1EA")
-A = V(S, 73, 78, k); A.poly([(0, 0), (EW, 0), (EW, 45)] + arc((EW-15, 45), 15, 0, 90, 6)[1:] + arc((15, 45), 15, 90, 180, 6))
-for x in (34, EW-34): A.poly(arc((x, 14.5), 4.5, 180, 360, 8) + arc((x, 25.5), 4.5, 0, 180, 8))
-A.dh((0, 0), (EW, 0), 64); A.dh((34, 14.5), (EW-34, 14.5), 71); A.dv((EW, 0), (EW-15, 60), 105)
-S.LY("TEXT"); S.TX((73, 93), 2.2, "2-장공 9 × 20", 0); S.TX((73, 89), 2.2, "#19 위에 볼트 조립", 0)
+A = V(S, 73, 78, k); nt = lambda x: [(x-4.5, 0)]+arc((x, AXB), 4.5, 180, 0, 8)+[(x+4.5, 0)]
+A.poly([(0, 0)]+nt(34)+nt(EW-34)+[(EW, 0), (EW, AXH-15)]+arc((EW-15, AXH-15), 15, 0, 90, 6)[1:]+arc((15, AXH-15), 15, 90, 180, 6))
+A.dh((0, 0), (EW, 0), 64); A.dh((34, 0), (EW-34, 0), 71); A.dv((EW, 0), (EW-15, AXH), 105)
+S.LY("TEXT"); S.TX((73, 93), 2.2, "2-홈 9 × 12.5 (아래 터짐)", 0); S.TX((73, 89), 2.2, "#19 위에 볼트 조립", 0)
 cell(S, 112, 54, 208, 181, 20, "LEG", "SS400 3.2t / 1EA (절곡품)")
 A = V(S, 128, 74, k); A.poly([(LD-x, y) for x, y in LEG]); A.line((LD-3.2, 0), (LD-3.2, LH-5), "HIDDEN"); A.line((LD-50+3.4, 0), (3.4, LM), "HIDDEN")
 A.dh((LD, 0), (LD-50, 0), 66); A.dh((0, LM), (LD, 0), 59.5); A.dv((LD, 0), (LD, LH), 157); A.dv((LD-50, 0), (0, LM), 121)
@@ -483,7 +485,7 @@ S.CENTERX(A(*M((XS, YS), "H")), 4)
 # 덮개
 put([(0, KB[1]), KB, (top[0]+KU[0], top[1]+KU[1]), (top[0]+XE, top[1]+HH+NK), (top[0]+XE, top[1]+HH+NK+T), (top[0]+KU[0]-1.3, top[1]+HH+NK+T), (KB[0]-1.3, KB[1]+T), (0, KB[1]+T)])
 # 스커트, 막음판
-put(SKL, "S"); put([(0, D), (-T, D), (-T, KB[1]+T), (0, KB[1]+T)]); put([(0, 2*RT), (T, 2*RT), (T, D+SH_), (0, D+SH_)], "T"); put([(-T, D+SH_-30), (0, D+SH_-30), (0, D+SH_+30), (-T, D+SH_+30)], "T")
+put(SKL, "S"); put([(0, D), (-T, D), (-T, KB[1]+T), (0, KB[1]+T)]); put([(0, 2*RT), (T, 2*RT), (T, D+SH_), (0, D+SH_)], "T"); put([(-T, AX0), (0, AX0), (0, AX0+AXH), (-T, AX0+AXH)], "T")
 # 레그, 각파이프, 캐스터
 g = (top[0]-120, top[1]-240*U[1]); gx = M(g)[0]
 A.poly([(gx+x, 310+y) for x, y in LEG]); A.line((gx+3.2, 312), (gx+3.2, 795), "HIDDEN"); A.rect(gx, 210, gx+50, 310)
@@ -613,7 +615,8 @@ UF0 = -(US+STK/2); UF1 = UF0+UL                   # 틀의 앞뒤 끝 (축 = 조
 BT, BX, BH = 10.0, (UF0-10, UF1+10), UW+20        # BKT 두께, 앞뒤 끝, 높이
 SW, SLN = 40.0, 40.0+STK                          # 축 장공
 CX_, CFL, CDP, CUP = (BX[0]-7.5, BX[1]+7.5), 20.0, 52.0, 69.0    # 카바 앞뒤 끝, 날개, 깊이, 축 위아래
-CHT, CNX = 2*CUP, 40.0                            # 카바 높이, 조절 볼트 자리 홈
+CHT, CNX, CNZ = 2*CUP, 40.0, 40.0                 # 카바 높이, 조절 볼트 자리 홈 폭, 몸체에서 옆벽까지 튼 깊이
+assert CNZ > BT+UH/2+12.1*1.155 and CNZ < CDP-T
 SHL = (48.0, 156.7)                               # 축이 몸체 밖으로 나온 길이 (반대쪽, 모터쪽)
 PIN, TW, TD, TY = 100.0, 110.0, 54.0, 76.0        # 회전 방지 핀까지, BKT 폭, 나온 길이, 윗면 (축 아래)
 RING = BT+2.5+34.1                                 # 베어링 내륜 바깥 끝
@@ -721,7 +724,7 @@ S.LY("OUTLINE")
 for x in (CX_[0]-CFL/2, CX_[1]+CFL/2):
     for y in (-50, 50): S.CIR(A(x, y), 4.5/k)
 S.LY("TEXT"); S.TX((236, 65), 2.2, "날개 구멍 4-%%c9 (225 × 100)", 1)
-B = V(S, 229, 55.5, k); h = T/2; a, b = CX_; B.poly(strip([(a-CFL, h), (a+h, h), (a+h, CDP-h), (b-h, CDP-h), (b-h, h), (b+CFL, h)])); B.dv((b+CFL, 0), (b, CDP), 271.5)
+B = V(S, 229, 55.5, k); h = T/2; a, b = CX_; B.poly(strip([(a-CFL, h), (a+h, h), (a+h, CDP-h), (b-h, CDP-h), (b-h, h), (b+CFL, h)])); B.dv((b+CFL, 0), (b, CDP), 279.5); B.line((b-T, CNZ), (b, CNZ)); B.dv((b+CFL, 0), (b, CNZ), 271.5); B.ld((b-T/2, 28), 160, 9, 0, "옆벽 홈 40 × 40")
 A = V(S, 195, 99, k); A.poly(strip([(0, CUP-h), (-CDP+h, CUP-h), (-CDP+h, 30)])); A.poly(strip([(-CDP+h, -30), (-CDP+h, h-CUP), (0, h-CUP)])); A.line((0, -CUP-12), (0, CUP+12), "PHANTOM")   # 세로 단면
 S.LY("TEXT"); S.TX((181, 121), 2.2, "세로 단면", 0); S.TX((181, 77), 2.0, "점선: 몸체", 0)
 cell(S, 284, 54, 340, 138, 37, "PC판*", "투명 PC 3t / 2종 각 1EA")
@@ -897,7 +900,7 @@ A = VM(S, 374, 180, k)                            # TAIL 원점, 왼쪽 = 하곡
 A.poly(TS); A.poly([q for q in LineString(TC).buffer(h, cap_style=2, join_style=1).exterior.coords][:-1])
 A.poly([(LT, 0), (720, 0)], False); A.poly([(LT, D), (720, D)], False); A.line((LT, 0), (LT, D))
 A.poly([(0, 2*RT), (0, D+SH_), (720, D+SH_)], False); A.line((LT, D+RS), (720, D+RS), "THIN"); A.poly([(720, D+15), (0, D+15), (0, D+115), (720, D+115)], False, "PHANTOM")
-A.rect(-T, D+SH_-30, 0, D+SH_+30); A.rect(0, 2*RT, T, D+SH_)
+A.rect(-T, AX0, 0, AX0+AXH); A.rect(0, 2*RT, T, D+SH_)
 for y, t_ in ((r1-3.2, 3.2), (r2-3.2, 3.2), (r3, 3.2)): A.rect(LT, y, 720, y+t_, "THIN")
 A.poly(FBT)
 for x in BARS[:1]: A.rect(LT+x-19, BB, LT+x+19, BU); A.poly([(LT+x-156, BU), (LT+x-125, BU+19.5), (LT+x+125, BU+19.5), (LT+x+156, BU)], False)
