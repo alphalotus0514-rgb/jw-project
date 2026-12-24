@@ -299,7 +299,7 @@ sl = lambda t: (q1[0]+t*U[0], q1[1]+t*U[1])
 A.dh((CVE, 0), (CV3-CVE, 0), 58); A.da(sl(CVE), sl(CVE+CVP), 9); A.da(sl(CVE+CVP), sl(CVE+5*CVP), 9, "4 × %.1f = %.1f" % (CVP, 4*CVP))
 B = V(S, 340, 92, k); B.poly([(0, 0), (240, 0), (240, CW), (0, CW)], False); B.line((-20, CW/2), (255, CW/2), "CENTER"); S.LY("OUTLINE")
 for x in (240-CVE,):
-    for y in (10, CW-10): S.CIR(B(x, y), 3/k); S.CENTERX(B(x, y), 1.6)
+    for y in (10, CW-10): S.LY("OUTLINE"); S.CIR(B(x, y), 3/k); S.CENTERX(B(x, y), 1.6)
 B.dv((240, 0), (240, CW), 384); B.dv((240, CW-10), (240, CW), 377); B.dh((240-CVE, 0), (240, 0), 81)
 S.LY("TEXT"); S.TX((340, 128), 2.4, "덮개 HEAD 쪽 끝 (위에서 본 모양)", 0); S.TX((340, 76.5), 2.2, "구멍은 옆에서 10, 끝과 꺾인 곳에서 15.", 0); S.TX((340, 72), 2.2, "몸체 윗날개는 덮개를 대고", 0); S.TX((340, 68), 2.2, "같이 뚫어 M5 볼트로 조립.", 0)
 DW, DH = W+4.4, 205.0                            # 앞 문 폭, 높이 (헤드 위 목까지 덮음)
@@ -710,7 +710,7 @@ S.LY("TEXT"); S.TX((262, 236), 2.4, "축상 모터", 0)
 cell(S, 14, 54, 102, 138, 34, "베어링 BKT", "SS400 10t / 2EA (좌우 같음, 몸체에 용접)")
 A = V(S, 52, 95, k); A.poly(BKO); S.CENTERX(A(0, 0), 8)
 for x in UXS:
-    for y in (-UQ/2, UQ/2): S.LY("OUTLINE"); S.CIR(A(x, y), 4/k); S.CENTERX(A(x, y), 2.5)
+    for y in (-UQ/2, UQ/2): S.LY("OUTLINE"); S.CIR(A(x, y), 3.4/k); S.CENTERX(A(x, y), 2.5)   # M8 탭 밑구멍 6.8
 A.dh((UXS[0], -UQ/2), (0, 0), 74); A.dh((0, 0), (UXS[1], -UQ/2), 74); A.dh((UXS[1], -UQ/2), (UXS[2], -UQ/2), 74); A.dh((BX[0], -BH/2), (BX[1], -BH/2), 67)
 A.dv((UF1-10, -UQ/2), (UF1-10, UQ/2), A(BX[1], 0)[0]+5); A.dh((0, 0), (SIN+SW/2, SW/2), 113.5); A.dv((BX[0], -SW/2), (BX[0], SW/2), A(BX[0], 0)[0]-6); A.dv((BX[1], -BH/2), (BX[1], BH/2), A(BX[1], 0)[0]+12)
 A.ld((UF1-8, UQ/2+3), 80, 9, 1, "6-M8 탭"); A.ld((10, SW/2), 125, 25, 1, "장공 폭 %.0f (앞쪽 터짐)" % SW)
