@@ -1,0 +1,279 @@
+# -*- coding: utf-8 -*-
+"""VX6500C 부위별 한 장 도면. parts.py 가 기록한 묶음을 줄여서 한 장에 모으고, 용접 기준 그림을 새로 그린다.
+사용: python3 sheets.py ..   → vx6500c_01_src.lsp ~ (02 는 assembly3.py)"""
+import parts as P_, lib, re, math
+from parts import *
+from lib import Sheet
+lib.DIMTXT = 2.5
+MINTX = 1.9                                      # 가장 작은 글자 (출력 mm)
+NICE = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15]
+
+def twid(t, h):
+    """글자 폭 (AutoCAD 맑은 고딕 기준 어림)"""
+    t = re.sub(r"%%[cdp]", "o", str(t).replace("%%%%", "%%")); return sum(h*(1.3 if ord(c) > 0x1100 else .45 if c in " .,:()1" else .8) for c in t)
+def tboxes(prims):
+    """글자마다 (글자, 상자, 세로 여부)"""
+    out = []; H = lib.DIMTXT
+    for kind, lay, d in prims:
+        if kind == "t":
+            (x, y), h, s, j = d; w = twid(s, h); x0 = x-(0, w/2, w)[j]; out.append((s, (x0, y-h*.6, x0+w, y+h*.6), "t"))
+        elif kind == "dh":
+            p, q, y, ov, v = d; s = (ov or "<>").replace("<>", "%g" % round(v, 1)); w = twid(s, H); c = (p[0]+q[0])/2; out.append((s, (c-w/2, y+.5, c+w/2, y+.8+H), "n" if w > abs(p[0]-q[0])-1 else "d"))
+        elif kind == "dv":
+            p, q, x, ov, v = d; s = (ov or "<>").replace("<>", "%g" % round(v, 1)); w = twid(s, H); c = (p[1]+q[1])/2; out.append((s, (x-.8-H, c-w/2, x-.5, c+w/2), "n" if w > abs(p[1]-q[1])-1 else "d"))
+        elif kind == "ld":
+            a, p, q, s, dd = d; w = twid(s, H); x = q[0]+(.8 if dd == 1 else -.8-w); out.append((s, (x, q[1]-H*.6, x+w, q[1]+H*.6+.8), "t"))
+    return out
+def pbox(prims):
+    xs, ys = [], []
+    for kind, lay, d in prims:
+        if kind in "lw": pts = d
+        elif kind == "c": pts = [(d[0][0]-d[1], d[0][1]-d[1]), (d[0][0]+d[1], d[0][1]+d[1])]
+        elif kind == "a": pts = [(d[0][0]-d[1], d[0][1]-d[1]), (d[0][0]+d[1], d[0][1]+d[1])]
+        elif kind == "h": pts = [q for lp in d for q in lp]
+        elif kind == "dh": pts = [d[0], d[1], (d[0][0], d[2]+1)]
+        elif kind == "dv": pts = [d[0], d[1], (d[2]+1, d[0][1])]
+        elif kind == "ld": pts = d[:3]
+        else: continue
+        xs += [q[0] for q in pts]; ys += [q[1] for q in pts]
+    for s, b, z in tboxes(prims): xs += [b[0], b[2]]; ys += [b[1], b[3]]
+    return min(xs), min(ys), max(xs), max(ys)
+
+SUB = {"장공 폭 40 (앞쪽 터짐)": "장공 폭 40", "#40 KEY 8 × 7 × 80 (양쪽 둥근 것) 1EA": "#40 KEY 8 × 7 × 80 1EA, 홈 8 P9* 깊이 4", "홈 폭 8 P9*, 깊이 4": "", "점선: 몸체 판, 베어링 자리": "",
+       "안쪽 면 마킹 치수는 07장": "마킹 치수는 위 용접 1", "KEY #40은 09장에 있음.": "KEY #40은 이 장에 있음.", "BKT 위치 치수는 04장, 06장.": "", "경사 프레임 단면은 10장.": "",
+       "TAIL 가이드, 브라켓, PULLEY(#41~#44)는 16장에 크게 그림.": "가이드, 브라켓, PULLEY(#41~#44)는 왼쪽 그림과 A-A 단면.",
+       "긴 쪽이 경사 쪽. 축이 55 움직이고 앞(HEAD 끝)에서 끼움.": "긴 쪽이 경사 쪽", "카바를 떼고 축을 앞뒤로 조절. 경사 쪽은 HEAD 끝에서 139까지만.": "축은 HEAD 끝에서 139까지만 안쪽으로"}
+class One(Page):
+    """묶음을 줄여(f) 칸에 맞춰 놓는 장"""
+    f = 1.0; bx = (0, 0)
+    def q(s, p): return ((p[0]-s.bx[0])*s.f+s.dx, (p[1]-s.bx[1])*s.f+s.dy)
+    def LFAC(s, k): Sheet.LFAC(s, k/s.f)
+    def CIR(s, c, r): Sheet.CIR(s, s.q(c), r*s.f)
+    def ARC(s, c, r, a, b): Sheet.ARC(s, s.q(c), r*s.f, a, b)
+    def TX(s, p, h, t, j=0, bold=False):
+        t = SUB.get(t, t)
+        if not t: return
+        if s.f != 1:
+            h = max(MINTX, h*min(max(s.f, .8), 1)) if h < 3 else h*min(max(s.f, .8), 1)
+            t = re.sub(r"\(1:([\d.]+)\)", lambda m: "(1:%g)" % round(float(m[1])/s.f, 2), t)
+        Sheet.TX(s, s.q(p), h, num(t), j, bold)
+    def DIMH(s, a, b, y, ov=None): Sheet.DIMH(s, s.q(a), s.q(b), s.q((0, y))[1], ov)
+    def DIMV(s, a, b, x, ov=None): Sheet.DIMV(s, s.q(a), s.q(b), s.q((x, 0))[0], ov)
+    def DIMA(s, a, b, off, ov=None): off_ = off*s.f; Page.DIMA(s, a, b, off_, ov)
+    def LDR(s, p, ang, ln, d, t): Sheet.LDR(s, s.q(p), ang, ln*s.f, d, num(SUB.get(t, t)))
+    def BAL(s, pt, ang, ln, n): Page.BAL(s, pt, ang, ln, n)
+    def VT(s, x, y, t, w=42, h=4.5): s.LY("TEXT"); s.TX((x, y), h, t, 0); s.LY("THIN"); s.L((x, y-3.4/s.f), (x+w, y-3.4/s.f))
+    def body(s, name):
+        s.lfac = None
+        for g, a, kw in REC.B[name]:
+            if g != "HEADER": getattr(s, g)(*a, **kw)
+    def fit(s, name, x1, y1, x2, y2, k=None, k0=None, frame=True, at=(0, 0), hd=None):
+        """묶음을 칸에 넣는다. k: 원하는 척도 (없으면 들어가는 가장 큰 척도), at: 가운데에서 옮기는 양"""
+        USED.add(name); H = next((a for g, a, kw in REC.B[name] if g == "HEADER"), None)
+        k0 = k0 or (H[3] if H and len(H) > 3 and H[3] else None) or (float(re.search(r"\(1:([\d.]+)", H[1])[1]) if H else None)
+        top = 10.0 if H and frame else 1.0
+        for kk in ([k] if k else NICE):
+            T_ = One(); T_.k = s.k; T_.lfac = None; T_.f = k0/kk; T_.bx = (0, 0); T_.body(name); b = pbox(T_.prims)
+            if b[2]-b[0] <= x2-x1-2 and b[3]-b[1] <= y2-y1-top-3: break
+        else: print("  넘침 %s 1:%g: 그림 %.0f x %.0f, 칸 %.0f x %.0f" % (name, kk, b[2]-b[0], b[3]-b[1], x2-x1-2, y2-y1-top-3))
+        if k and (b[2]-b[0] > x2-x1-2 or b[3]-b[1] > y2-y1-top-3): print("  넘침 %s 1:%g: 그림 %.0f x %.0f, 칸 %.0f x %.0f" % (name, kk, b[2]-b[0], b[3]-b[1], x2-x1-2, y2-y1-top-3))
+        s.f, s.bx = k0/kk, (0, 0); s.dx = (x1+x2-b[0]-b[2])/2+at[0]; s.dy = (y1+1.5+y2-top-b[1]-b[3])/2+at[1]
+        n0 = len(s.prims); s.body(name); inner = s.prims[n0:]; s.f = 1.0; s.dx = s.dy = 0.0
+        s.scales = getattr(s, "scales", []) + [(name, kk)]
+        if frame: s.LY("THIN"); Sheet.RECT(s, x1, y1, x2, y2)
+        if H and frame:
+            no, nm, sp = H[:3]
+            if no:
+                s.LY("THIN"); s.CIR((x1+5.5, y2-5.3), 3.6); s.LY("TEXT"); n_ = str(NUM[no]); s.TX((x1+5.5, y2-5.3), 2.3 if len(n_) < 4 else 1.9, n_, 1)
+                sp = re.sub(r"[ ,]*\(?1:[\d.]+\)?", "", sp); s.TX((x1+10.5, y2-3.7), 2.7, nm, 0); s.TX((x1+10.5, y2-7.9), 2.0, "%s (1:%g)" % (sp, kk), 0)
+            else: s.TX((x1+3, y2-4.2), 3.0, re.sub(r"1:[\d.]+", "1:%g" % kk, nm), 0)
+    def check(s, tag):
+        """글자끼리 겹침, 치수선보다 긴 치수 글자, 테두리 밖 글자"""
+        B = tboxes(s.prims); bad = []
+        for i, (t, a, z) in enumerate(B):
+            if z == "n": bad.append("좁은 치수 %s (%.0f, %.0f)" % (t, a[0], a[1]))
+            if a[0] < 11 or a[2] > 409 or a[1] < 10.5 or a[3] > 286: bad.append("테두리 밖 %s (%.0f~%.0f, %.0f)" % (t, a[0], a[2], a[1]))
+            for u, b, y in B[i+1:]:
+                if min(a[2], b[2])-max(a[0], b[0]) > .4 and min(a[3], b[3])-max(a[1], b[1]) > .4: bad.append("겹침 [%s] [%s] (%.0f, %.0f)" % (t, u, max(a[0], b[0]), max(a[1], b[1])))
+        hs = [d[1] for k_, l_, d in s.prims if k_ == "t"]
+        print("== %s: 글자 %d, 가장 작은 글자 %.1f" % (tag, len(B), min(hs))); [print("  ", q) for q in bad]
+S = REC
+
+# ================= 헤드 용접 기준 그림 =================
+k = P_.k = 4; O_ = CH[1]
+view(S, "hweld", 0, 0, 220, 130, "용접 1: 레일, BAR, BOTTOM 자리 (1:4, 모터 쪽 판을 떼고 안쪽을 봄)", 100)
+A = V(S, 40, 40, k); hpanel(A)
+A.line((CH[0], HH+NK-T), (XE, HH+NK-T), "HIDDEN"); A.poly(SKU[2:4]+[nu(D)]+arc(CH, RU+T, 150, 90)[1:], False, "THIN")
+for q in "ABC": A.poly(HPL[q])
+A.poly(HBAR); A.poly(BPSEC)
+A.poly([(XS-x, YS+y) for x, y in BKO], True, "HIDDEN")
+S.CENTERX(A(XS, YS), 6)
+# 위: HEAD 끝에서 잰 거리 / 옆: 바닥에서 잰 높이 / 아래: HEAD 끝에서 잰 거리
+yt = A(0, HH+NK)[1]; xr = A(XE, 0)[0]
+A.dh((CH[0]+HRB, HBY+9), (XE, HTP), yt+5); A.dh((CH[0], HTP), (XE, HTP), yt+11); A.dh((HBX-19, HBY-6), (HBX+19, HBY-6), A(0, 66)[1]); A.dh((HBX+19, HBY-6), (XE, 40), A(0, 66)[1])
+A.dh((XS, YS), (XE, 0), A(0, -14)[1]-2); A.dh(BPO[2], (XE, 0), A(0, -14)[1]-8); A.dh(AEND, (XE, 0), A(0, -14)[1]-14); A.dh((0, 0), (XE, 0), A(0, -14)[1]-20)
+for (p, d) in ((AEND, 7), ((XS, YS), 13), ((HBX+19, HBY-6), 19), ((CH[0]+HRB, HBY+9), 25)): A.dv((XE, 0), p, xr+d)
+A.dv((XE, 0), (XE, HH), xr+31); A.dv((XE, HH), (XE, HH+NK), xr+7)
+A.da((0, 0), nu(r1), 5); A.da((0, 0), nu(r2), 11); A.da((0, 0), nu(D), 17)
+ldt(A, arc(CH, RU-6, 134, 134, 1)[0], A(-60, 205), 0, "#32C 누름 (윗면에 붙임)"); ldt(A, arc(CH, HRL["B"][1]-4, 122, 122, 1)[0], A(-30, 232), 0, "#32B 받침, 윗면 R%.1f" % HRL["B"][1])
+ldt(A, arc(CH, HRL["A"][1]-3, 146, 146, 1)[0], A(-60, 178), 0, "#32A 아래, 윗면 R%.1f" % HRL["A"][1])
+ldt(A, (BP[1][0]+40, 46), A(BP[1][0]-30, 14), 0, "#4"); ldt(A, (HBX-10, HBY-3), A(HBX-62, 98), 0, "#15 BAR"); S.LY("TEXT"); S.TX(A(XE-60, HH+18), 2.2, "#13 덮개 자리", 2)
+
+view(S, "hweldo", 0, 0, 120, 130, "용접 2: 바깥 BKT 자리 (1:5, 모터 쪽 바깥에서 봄)", 80)
+k = P_.k = 5; A = V(S, 20, 40, k)                 # 오른쪽 = HEAD 끝
+A.poly(HEAD); A.poly([(CH[0], HTP), (XE, HTP), (XE, HH+NK), (CH[0], HH+NK)], False); A.poly(SKU, False)
+A.poly([(XS-x, YS+y) for x, y in BKO]); A.rect(XS-TW/2, YS-PIN-20, XS+TW/2, YS-TY); A.poly([(XS+x, YS+y) for x, y in slot((0, -PIN), 14, 14+STK)])
+A.poly([(XE-BE0, HH), (XE-BE0, HH+80), (XE-BE1, HH+80), (XE-BE1, HH)])
+S.CENTERX(A(XS, YS), 5); A.line((XS, YS-PIN-28), (XS, YS-PIN+12), "CENTER")
+yt = A(0, HH+80)[1]; yb = A(0, YS-PIN-20)[1]; xr = A(XE, 0)[0]
+A.dh((XE-BE0, HH+80), (XE, HH+NK), yt+5); A.dh((XE-BE1, HH+80), (XE-BE0, HH+80), yt+5)
+A.dh((XS+TW/2, YS-PIN-20), (XE, 0), yb-5); A.dh((XS-TW/2, YS-PIN-20), (XS+TW/2, YS-PIN-20), yb-5)
+A.dh((XS-BX[0], YS-BH/2), (XE, 0), yb-11); A.dh((XS-BX[1], YS-BH/2), (XS-BX[0], YS-BH/2), yb-11); A.dh((XS, YS-PIN), (XE, 0), yb-17)
+A.dv((XE, 0), (XS, YS), xr+7); A.dv((XS, YS), (XE, HH), xr+7); A.dv((XE, HH), (XE-BE0, HH+80), xr+7); A.dv((XS+TW/2, YS-TY), (XS, YS), xr+13); A.dv((XS, YS-PIN), (XS, YS), xr+19); A.dv((XE, 0), (XE, HH), xr+25)
+ldt(A, (XS-BX[1]+8, YS+20), A(40, 215), 0, "#34 베어링 BKT"); ldt(A, (XS-TW/2+4, YS-PIN-10), A(20, -32), 0, "#35 모터 BKT"); ldt(A, (XE-BE1+20, HH+50), A(20, 250), 0, "#24 전기박스 BKT")
+
+view(S, "hweldf", 0, 0, 120, 130, "용접 3: 좌우 자리 (1:4, HEAD 쪽에서 봄)", 80)
+k = P_.k = 4; B = V(S, 40, 40, k); hh = T/2
+for m in (-1, 1):
+    x = lambda d: m*(W/2-d); w = lambda d: m*(WI/2-d)
+    B.poly([(x(p), q) for p, q in strip([(hh, 0), (hh, HH-hh), (T+FL-hh, HH-hh), (T+FL-hh, HH+NK-hh), (T+FL-LIP, HH+NK-hh)])])
+    for (a, b), w_ in zip(HRL.values(), (RW, RWB, RW)): B.rect(min(w(0), w(w_)), O_+a, max(w(0), w(w_)), O_+b)
+    B.rect(min(x(0), x(-BT)), YS-BH/2, max(x(0), x(-BT)), YS+BH/2)
+B.rect(-WI/2, HBY-6, WI/2, HBY); B.rect(-WI/2, BP[1][1], WI/2, BP[1][1]+T); B.line((-W/2-20, YS), (W/2+20, YS), "CENTER"); B.line((0, -8), (0, HH+92), "CENTER")
+g = -W/2; B.poly([(g, YS-TY), (g-TD, YS-TY), (g-TD, YS-PIN-20), (g-TD+BT, YS-PIN-20), (g-TD+BT, YS-TY-BT), (g, YS-TY-BT)])
+B.poly([(p-W/2, HH+q) for p, q in strip(BKT)])
+yt = B(0, HH+80)[1]; yb = B(0, YS-PIN-20)[1]
+B.dh((-W/2+BX0, HH+80), (-W/2+BX0+BW, HH+80), yt+5); B.dh((-W/2, 0), (W/2, 0), yb-11); B.dh((g-TD, YS-PIN-20), (g, 0), yb-5); B.dh((W/2, 0), (-W/2+BX0+BW, HH+80-BR), yb-11)
+B.dh((WI/2-RW, O_+HRL["A"][0]), (WI/2, 0), yb-5); B.dh((-WI/2, O_+HRL["B"][0]), (-WI/2+RWB, O_+HRL["B"][0]), B(0, 104)[1]) if 0 else None
+B.dv((WI/2-RW, O_+HRL["B"][1]), (WI/2-RW, O_+HRL["C"][0]), B(WI/2-RW-10, 0)[0])
+xr = B(W/2+BT, 0)[0]; B.dv((W/2, 0), (WI/2-RWB, O_+HRL["B"][1]), xr+7); B.dv((W/2, 0), (W/2, HH), xr+13)
+B.dh((-W/2, HH), (-W/2+BX0, HH+80), yt+11, "<>*")
+for q_, t_ in (("A", "#32A"), ("B", "#32B"), ("C", "#32C")): B.ld((-WI/2+(RWB if q_ == "B" else RW)-4, O_+sum(HRL[q_])/2), {"A": 50, "B": 25, "C": 55}[q_], {"A": 5, "B": 6, "C": 11}[q_], 1, t_)
+ldt(B, (-W/2+BX0+3, HH+60), B(-W/2-30, HH+62), 0, "#24"); ldt(B, (g-5, YS+40), B(g-34, YS+50), 0, "#34"); ldt(B, (g-TD+4, YS-PIN), B(g-TD-10, YS-PIN+40), 0, "#35")
+
+k = P_.k = 8
+cell(S, 0, 0, 60, 60, 24, "전기박스 BKT", "SS400 2.3t / 1EA (절곡품)", "c24s")
+A = V(S, 10, 20, k); A.poly(strip(BKT)); A.dh((BX0, 80), (BX0+BW, 80), A(0, 80)[1]+4); A.dv((BX0, 0), (BX0, 80), A(BX0, 0)[0]-4); A.dv((BX0+BW, 80-BR), (BX0+BW, 80), A(BX0+BW, 0)[0]+7); A.dh((BX0, 0), (W-6, 0), A(0, 0)[1]-6, "<>*")
+S.LY("TEXT"); S.TX((A(BX0+BW/2, 34)), 2.2, "길이 280 (곧음)", 1)
+
+# ================= 직선·경사 용접 단면 =================
+def secweld(key, title, slope):
+    P_.k = 2; view(S, key, 0, 0, 200, 130, title+" (1:2)", 60); B = V(S, 100, 30, 2)
+    B.poly(strip(SEC_SLP if slope else SEC_STR))
+    if slope: B.rect(-CW/2, D+NK, CW/2, D+NK+T, "THIN")
+    for m in (-1, 1):
+        for R_ in (RA, RBB): B.poly([(m*(WI/2-p), q) for p, q in strip(R_, 3.2, 5.2)])
+        for y, z in ((PL1, -1), (PU1, 1)): chain_section(B, m, y, z, "PHANTOM")
+    B.rect(-WI/2, BB, WI/2, BU); B.line((0, -8), (0, D+8), "CENTER"); xr, xl = B(W/2, 0)[0], B(-W/2, 0)[0]
+    for y, d in ((r1, 7), (r2, 13), (r3, 19), (D, 25)): B.dv((W/2, 0), (WI/2-RWB+4 if y != D else W/2, y), xr+d)
+    B.dv((-W/2, 0), (-WI/2+40, BB), xl-7); B.dv((-WI/2+40, BB), (-WI/2+40, BU), xl-7) if 0 else None
+    B.dh((-SPC/2, r1), (SPC/2, r1), B(0, 0)[1]-6); B.dh((-W/2, 0), (W/2, 0), B(0, 0)[1]-12)
+    yt = B(0, D+NK+T if slope else D)[1]
+    if slope: B.dv((W/2, D), (W/2-T-FL+LIP, D+NK), xr+7); B.dh((-W/2+T+FL, D+NK), (W/2-T-FL, D+NK), yt+5)
+    else: B.dh((-W/2+T+FL, D), (W/2-T-FL, D), yt+5)
+    B.dh((-WI/2, r3), (-WI/2+RW, r3), B(0, D-6)[1]) if 0 else None
+    a, b = ("#281", "#291") if slope else ("#28", "#29")
+    B.ld((-WI/2+RW-1.6, 9), 10, 12, 1, a+" 아래 레일"); B.ld((-WI/2+RW-1.6, D-7), -12, 14, 1, b+" 위 레일"); B.ld((-20, BB+3), -55, 9, 1, "#15 연결 BAR"); B.ld((WI/2-FL, D-1), 160, 0.1, 0, "") if 0 else None
+secweld("wstr", "용접: 레일과 BAR 높이", False); secweld("wslp", "용접: 레일과 BAR 높이", True)
+def railsecs(key, no, name, L_, up):
+    P_.k = 2; cell(S, 0, 0, 80, 70, no, name, "SS400 3.2t / 2EA (절곡품)", key); b = r2-3.2 if up else T; B = V(S, 20, 20-b/2, 2); sec = RBB if up else RA
+    B.poly(strip(sec, 3.2, 5.2)); x_ = B(0, 0)[0]; B.dh((0, b), (RW, b), B(0, b)[1]-6)
+    if up: B.dv((RW, r2-3.2), (RW, D-T), x_+32); B.dv((RWB, r2), (RW, r3), x_+24); B.dh((0, D-T), (RWB, r2-3.2), B(0, D-T)[1]+5)
+    else: B.dv((RW, T), (RW, r1), x_+24); B.dv((0, T), (0, r1+22), x_-8)
+    S.LY("TEXT"); S.TX((x_+16, B(0, b)[1]-11), 2.6, "길이 %d" % L_, 1)
+for a in (("c28s", 28, "직선 아래 레일", LF, 0), ("c29s", 29, "직선 위 레일", LF, 1), ("c281s", 281, "경사 아래 레일", LS, 0), ("c291s", 291, "경사 위 레일", LS, 1)): railsecs(*a)
+
+def base(n, kk, title, sub):
+    s = P_.S; lib.SC = kk; q = One(); q.k = kk; q.lfac = None
+    q.e(lisp_header("VX6500C sheet %02d" % n).replace("*SC* 15)", "*SC* %d)" % kk).replace("OT_1-15", "OT_1-%d" % kk))
+    q.e('(defun DIMAO (p1 p2 pm ov) (command "_.DIMALIGNED" (S2 p1) (S2 p2) "_T" ov (S2 pm)))')
+    q.LY("TEXT"); q.TX((16, 281.5), 4.6, "VX6500C " + title, 0, True); q.TX((16+twid("VX6500C "+title, 4.6)*1.02+8, 281), 2.4, sub, 0); return q
+def ztab(q, zone, x, yt, ws=(9, 36, 26, 15), rh=3.9, h=2.0, cols=1, rows=None):
+    i = [r[1] for r in P_.allr].index("[ %s ]" % zone); j = next((t for t in range(i+1, len(P_.allr)) if P_.allr[t][0] == ""), len(P_.allr))
+    rr_ = rows or P_.allr[i+1:j]; n = -(-len(rr_)//cols); P_.S = q
+    for c in range(cols): P_.table(rr_[c*n:c*n+n], x+c*(sum(ws)+2), yt, ws, hd, rh, h)
+    P_.S = REC
+def note(q, rows, x, y, dy=4.0, h=2.1):
+    q.LY("TEXT")
+    for i, t in enumerate(["NOTE"]+["%d. %s" % (i+1, r) for i, r in enumerate(rows)]): q.TX((x, y-i*dy), h, t, 0)
+def more(q, rows, x=16, y=20.5, dy=3.8):
+    """부품표 밑 여백에 쓰는 설명"""
+    q.LY("TEXT")
+    for i, t in enumerate(rows): q.TX((x, y-i*dy), 2.1, t, 0)
+def done(q, n, title, kk, mat="SS400"): q.check("%02d %s" % (n, title)); finish(q, n, title, kk, mat)
+
+def row(q, y0, y1, *cells):
+    for c in cells: q.fit(c[0], c[1], y0, c[2], y1, **(c[3] if len(c) > 3 else {}))
+def head1(n=4):
+    q = base(n, 4, "헤드-1 용접", "모형 1:1, A3 출력 1:4 / 위는 용접 자리, 아래는 낱개 부품 (절곡 후 바깥 치수). 이 한 장으로 헤드 몸체를 제작")
+    row(q, 164, 277, ("hweld", 14, 196), ("hweldo", 198, 312), ("hweldf", 314, 406))
+    row(q, 108, 163, ("c3", 14, 126), ("c4", 128, 236), ("c6", 238, 300), ("c5", 302, 356), ("c26", 358, 406))
+    row(q, 54, 107, ("c32A", 14, 86), ("c32B", 88, 146), ("c32C", 148, 232), ("c34", 234, 298), ("c35", 300, 344), ("c24s", 346, 406))
+    rows = [r for r in P_.allr[1:17] if r[0] not in ("#36", "#37", "#38", "#39", "#40")]
+    ztab(q, "헤드", 14, 52, cols=2, rows=rows+[("#15", "연결 BAR", "FB38 × 6t", "1")])
+    note(q, ["치수는 HEAD 끝과 바닥에서 잰 값.", "레일은 #3 안쪽 레이저 마킹선에 맞춰 용접.", "좌우 판의 레일 자리는 서로 대칭.", "축은 HEAD 끝에서 %d까지만 안쪽으로 밀 것." % DLIM, "축, 스프라켓, 카바는 05장. * 표시는 가정값."], 190, 50)
+    more(q, ["레일 원호 두 개의 중심: HEAD 끝에서 %.0f, 바닥에서 아래로 %.1f. 레일 사이 체인 틈 %.1f은 좁아지면 안 됨." % (XE-CH[0], -CH[1], r3-r2), "#32C는 몸체 윗면에 붙이므로 마킹 없음. #15 BAR는 #32B 밑에, #24 BKT는 아래 끝을 몸체 윗면에 용접.", "이음은 체인 닿는 면을 갈아 단차 없게. #6의 두 날개가 만나는 모서리는 따냄."])
+    done(q, n, "헤드-1 용접", 4)
+def head2(n=5):
+    q = base(n, 4, "헤드-2 구동부 조립", "모형 1:1, A3 출력 1:4 / 헤드 몸체에 볼트로 붙는 부품과 축, 스프라켓")
+    row(q, 178, 277, ("drv1", 14, 132, {"k0": 4}), ("drv2", 134, 244), ("drv3", 246, 406))
+    row(q, 122, 177, ("c38", 14, 286), ("drvbuy", 300, 400, {"k0": 4, "frame": False}))
+    row(q, 54, 121, ("c39", 14, 190), ("c36", 192, 340), ("c37", 342, 406))
+    ztab(q, "헤드", 14, 52, rows=[r for r in P_.allr[1:17] if r[0] in ("#36", "#37", "#38", "#39", "#40")])
+    note(q, ["베어링 장공 가운데를 베어링 센터(1100)에 맞춤.", "스프라켓은 두 개의 이를 똑같이 맞춰 용접. 드릴 자국은 키 홈에서 90%%d.", "S45C는 용접 전에 예열. 베어링은 멈춤 나사로 고정.", "카바는 몸체 M8 용접 볼트에, PC판은 카바에 M5로 조립.", "체인 RF2060R A2, 약 %d링크 × 2열*. 축 그림의 점선은 몸체와 베어링 자리." % LINKS, "* 표시는 가정값."], 106, 50)
+    more(q, ["카바 위아래 판은 앞판에서 접고 모서리 4곳을 용접해 막음. PC판 볼트는 M5 납작 머리 (모터 쪽 틈 4).", "회전 방지 핀은 M12 볼트와 이중 너트 (길이 약 55*). 모터는 구매품 (참고도면 HM-TECH)."], y=18)
+    done(q, n, "헤드-2 구동부 조립", 4)
+def slope(n=6):
+    q = base(n, 5, "경사 용접, 덮개", "모형 1:1, A3 출력 1:5 / 위는 용접 자리, 아래는 낱개 부품 (절곡 후 바깥 치수)")
+    row(q, 178, 277, ("c2", 14, 236), ("wslp", 238, 406)); row(q, 54, 177, ("c281s", 14, 80), ("c291s", 82, 158), ("c13", 160, 406))
+    ztab(q, "경사", 14, 52, rows=[r for r in P_.allr if r[0] in ("#2", "#281", "#291", "#13")]+[("#15", "연결 BAR", "FB38 × 6t", "2")])
+    note(q, ["경사 프레임 길이 800은 꼭 지킬 것.", "레일은 안쪽 벽 마킹선에 맞춰 용접 (접기 전에 마킹).", "LEG는 HEAD 쪽 끝에서 240 자리. 치수는 10장.", "지시 없는 절곡 바깥 R은 4.5 이하."], 106, 50)
+    more(q, ["#281은 바닥판 위에, #291은 #15 위에 놓고 벽에 용접. #291 위 끝은 몸체 윗날개에 붙임. 레일 틈 23.7은 중요 치수."], y=18)
+    done(q, n, "경사 용접, 덮개", 5)
+def bend(n=7):
+    q = base(n, 2, "하곡 용접", "모형 1:1, A3 출력 1:2 / 위는 용접 자리, 아래는 낱개 부품")
+    row(q, 168, 277, ("hgjoin", 14, 136), ("c7", 138, 290), ("usec", 292, 406))
+    row(q, 111, 167, ("c31A", 14, 111), ("c31B", 113, 209), ("c31C", 211, 307), ("c31D", 309, 406))
+    row(q, 54, 110, ("c8", 14, 104), ("c9", 106, 182), ("c10", 184, 278), ("c18", 280, 406))
+    ztab(q, "하곡", 14, 52, cols=2)
+    note(q, ["레일은 #7 안쪽 마킹선에 맞춰 용접, 양 끝 1씩 짧음.", "이음은 체인 닿는 면을 갈아 단차 없게.", "스커트 높이는 직선 쪽 50, 경사 쪽 40.", "#7은 좌우 같음. 마킹한 면이 안쪽.", "롤 벤딩 R은 안쪽 기준."], 190, 50)
+    more(q, ["그림 왼쪽이 직선 쪽, 오른쪽 위가 경사 쪽."], y=18)
+    done(q, n, "하곡 용접", 2)
+def straight(n=8):
+    q = base(n, 8, "직선 용접, 스커트", "모형 1:1, A3 출력 1:8 / 위는 용접 자리, 아래는 낱개 부품 (절곡 후 바깥 치수)")
+    row(q, 218, 277, ("c1", 14, 406)); row(q, 147, 217, ("wstr", 14, 146), ("c28s", 148, 212), ("c29s", 214, 290), ("c33", 292, 406))
+    row(q, 118.5, 146, ("c16", 14, 406)); row(q, 90, 117.5, ("c17", 14, 406)); row(q, 54, 89, ("c14", 14, 150), ("c15", 152, 276), ("c27", 278, 406))
+    ztab(q, "직선", 14, 52, cols=2)
+    note(q, ["직선 프레임 길이 2300은 꼭 지킬 것.", "레일은 안쪽 벽 마킹선에 맞춰 용접 (접기 전에 마킹).", "#33은 #15 위에 올려 용접 (TAIL 쪽 3곳).", "스커트 막음판 #18은 하곡 부품 (자리 참고)." if 0 else "볼트 구멍은 현장 가공. * 표시는 가정값."], 190, 50)
+    more(q, ["#28은 바닥판 위에, #29는 #15 위에 놓고 벽에 용접. #29 위 끝은 몸체 윗날개에 붙임. 레일 틈 23.7은 중요 치수.", "체인 RF2060R A2 기준: 날개와 레일 끝 틈 1.45, 핀 끝과 레일 틈 7.3."], y=18)
+    done(q, n, "직선 용접, 스커트", 8)
+def tail(n=9):
+    q = base(n, 3, "테일 용접", "모형 1:1, A3 출력 1:3 / 위는 용접 자리, 아래는 낱개 부품")
+    row(q, 178, 277, ("tail2", 14, 150), ("tailaa", 152, 252), ("tailin", 254, 406))
+    row(q, 108, 177, ("c41", 14, 100), ("c42", 102, 182), ("c43", 184, 262), ("c44", 264, 318), ("mktail", 320, 406))
+    row(q, 54, 107, ("c11", 14, 118), ("c12", 120, 226), ("c25", 228, 290), ("c19", 292, 346), ("c151", 348, 406))
+    ztab(q, "테일", 14, 52, cols=2)
+    note(q, ["#41, #42, #43은 옆판 #11에, #44는 #43 구멍에 끼워 용접.", "#41 안쪽 면은 직선 레일(18.3, 87.5)과 단차 없이 갈기.", "좌우 PULLEY 머리 가운데 간격 156.2.", "#25는 높이 조절용. * 표시는 가정값."], 190, 50)
+    done(q, n, "테일 용접", 3)
+def leg(n=10):
+    q = base(n, 8, "다리발 용접", "모형 1:1, A3 출력 1:8 / 위는 용접 자리, 아래는 낱개 부품")
+    q.fit("leg", 14, 105, 316, 277, k0=6, frame=False); q.LY("THIN"); Sheet.RECT(q, 14, 105, 316, 277)
+    q.fit("c20", 318, 105, 406, 277); row(q, 54, 104, ("c21", 14, 196), ("c22", 198, 300), ("c23", 302, 406))
+    note(q, ["LEG 위 끝은 경사 프레임 HEAD 쪽 끝에서 240 자리.", "바닥에서 LEG 위 끝까지 800.", "캐스터 높이 210은 볼트로 조절해 맞춤.", "* 표시는 가정값."], 18, 50)
+    done(q, n, "다리발 용접", 8)
+IDX = [(1, "전체 조립도"), (2, "전체 조립도 (제3각법)"), (3, "레일 연결도"), (4, "헤드-1 용접"), (5, "헤드-2 구동부 조립"), (6, "경사 용접, 덮개"), (7, "하곡 용접"), (8, "직선 용접, 스커트"), (9, "테일 용접"), (10, "다리발 용접")]
+def whole():
+    """01 전체 조립도, 03 레일 연결도: 원래 크기 그대로"""
+    lib.DIMTXT = 3.0
+    k = 12; S = start(k, "VX6500C sheet 01"); head(S, "VX6500C 전체 조립도", "01장 / 모형 1:1, A3 출력 1:12"); S.place("asm")
+    notes(S, ["* 표시는 가정값. 바닥~베어링 센터 1100 기준.", "바닥~몸체 밑면 (%.0f)은 1100과 경사 800에서 계산." % YB, "점선은 연결 BAR, HEAD BOTTOM, 드레인.", "#14와 #17은 보는 쪽 반대편.", "좌우 체인 간격 156.2, 날개 구멍 간격 113.3."], 114, 166, 4.4)
+    S.TX((166, 87), 2.8, "장 구성", 0); S.TX((166, 82.5), 2.0, "부품 번호 앞자리: 1 헤드, 2 경사, 3 하곡, 4 직선, 5 테일, 6 다리발", 0)
+    for i, (n, t) in enumerate(IDX): S.TX((166, 77-i*4), 2.3, "%02d  %s" % (n, t), 0)
+    finish(S, 1, "전체 조립도", k)
+    k = 10; S = start(k, "VX6500C sheet 03"); head(S, "VX6500C 레일 연결도", "03장 / 모형 1:1, A3 출력 1:10 / 이음은 1:2.5")
+    for q in ("railrun", "jt1", "jt2", "jt3", "jt4", "railtab"): S.place(q)
+    notes(S, ["헤드와 하곡은 레일도면, 직선·경사·테일은 수정도면 값.", "이음 4곳 모두 체인 닿는 면 높이가 18.3, 63.8, 87.5로 같음.", "이음은 단차 없이 갈기. 높이는 바닥판 밑면(둥근 곳은 바깥 면)에서 잰 값."], dy=4.6)
+    finish(S, 3, "레일 연결도", k); lib.DIMTXT = 2.5
+if __name__ == "__main__":
+    whole()
+    for f_ in (head1, head2, slope, bend, straight, tail, leg): f_()

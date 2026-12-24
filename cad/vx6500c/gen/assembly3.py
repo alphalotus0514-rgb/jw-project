@@ -123,7 +123,7 @@ S.LY("TEXT"); S.TX(P(OX+1150, -W2-OR-55), 2.2, "긴 스커트 + 우레탄판", 1
 S.TX(P(sx+175, W2+200), 2.2, "축상 모터", 0); S.TX(A((BE0+BE1)/2, HB+HH+140), 1.7, "전기박스", 1)
 for i, n in enumerate(["NOTE", "1. 바닥~베어링 센터 1100, 경사 프레임 800 기준. ( )는 계산한 값.", "2. 모터는 참고도면 크기. 베어링은 UCTM205A, 체인은 그리지 않음.", "3. 전기박스와 캐스터는 자리 표시용 모양."]): S.TX((18, 47-i*5), 2.4, n, 0)
 title_block(S, "전체 조립도 (제3각법)", "VX6500C 칩 컨베이어", "SS400", "1 SET", "미확정", "미산출", "1:%d" % k, DATE, (), "")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R26_02_전체_조립도_3각법", "VX6500C-R26-02")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R27_02_전체_조립도_3각법", "VX6500C-R27-02")
 src = "\n".join(wrap(l) for l in S.out) + "\n"; assert max(map(len, src.split("\n"))) < 1500
 open(os.path.join(OUT, "vx6500c_02_src.lsp"), "w", encoding="utf-8").write(src)
 preview(S, "/tmp/w/s02.png")

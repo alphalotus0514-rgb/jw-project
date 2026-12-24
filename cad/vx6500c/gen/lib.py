@@ -12,6 +12,7 @@ LMAP = {"OUTLINE": "외형선", "HIDDEN": "숨은선", "CENTER": "중심선", "P
 
 
 SC_PREV = 1
+DIMTXT = 3.0       # 치수, 지시선 글자 높이 (출력 mm)
 
 
 class Sheet:
@@ -94,11 +95,11 @@ class Sheet:
         pm = ((q1[0]+q2[0])/2, (q1[1]+q2[1])/2)
         self.e("(DIMA %s %s %s)" % (self.p(p1), self.p(p2), self.p(pm)))
         for a, b in ((p1, q1), (p2, q2), (q1, q2)): self.prims.append(("l", "치수선", [a, b]))
-        self.prims.append(("t", "문자", ((pm[0]+n[0]/d*0+(-3 if n[0] < 0 else 3), pm[1]-2), 3.0, "%g" % round(d*self.lfac*SC_PREV, 1), 1)))
+        self.prims.append(("t", "문자", ((pm[0]+n[0]/d*0+(-3 if n[0] < 0 else 3), pm[1]-2), DIMTXT, "%g" % round(d*self.lfac*SC_PREV, 1), 1)))
 
     def LDR(self, pt, ang, ln, d, txt):
         p2 = (pt[0] + ln * math.cos(math.radians(ang)), pt[1] + ln * math.sin(math.radians(ang)))
-        p3 = (p2[0] + (5 if d == 1 else -5), p2[1])
+        p3 = (p2[0] + (5 if d == 1 else -5)*DIMTXT/3, p2[1])
         self.e('(LDR %s %s %s "%s")' % (self.p(pt), self.p(p2), self.p(p3), txt))
         self.prims.append(("ld", "치수선", (pt, p2, p3, txt, d)))
 
@@ -221,14 +222,14 @@ def lisp_header(title):
 (setvar "DIMCLRD" 0) (setvar "DIMCLRE" 0) (setvar "DIMCLRT" 4)
 ;;; ===== end standard block =====
 (command "_.WIPEOUT" "_F" "_OFF")
-(setvar "DIMSCALE" (float *SC*)) (setvar "DIMTXT" 3.0) (setvar "DIMASZ" 2.5) (setvar "DIMGAP" 0.8)
+(setvar "DIMSCALE" (float *SC*)) (setvar "DIMTXT" @TXT@) (setvar "DIMASZ" @ASZ@) (setvar "DIMGAP" 0.8)
 (setvar "DIMEXO" 1.0) (setvar "DIMEXE" 1.5) (setvar "DIMDEC" 1) (setvar "DIMZIN" 8)
 (setvar "DIMTAD" 1) (setvar "DIMTIH" 0) (setvar "DIMTOH" 0) (setvar "DIMJUST" 0)
 (setvar "DIMTXSTY" "OT_KOR") (setvar "DIMDSEP" ".") (setvar "DIMATFIT" 3) (setvar "DIMTOL" 0)
 (setvar "DIMLFAC" 1.0) (setvar "DIMDLI" 7.0) (setvar "LTSCALE" (* 0.4 *SC*))
 (command "_.-DIMSTYLE" "_S" "OT_1-@SC@")
 (defun WIPE (pts) (PL pts T) (command "_.WIPEOUT" "_P" (entlast) "_Y"))
-''' .replace('@SC@', str(SC)) % title
+''' .replace('@SC@', str(SC)).replace('@TXT@', "%.1f" % DIMTXT).replace('@ASZ@', "%.1f" % (DIMTXT*2.5/3)) % title
 
 
 def title_block_std(S, dwgno, title, mat, qty, post, wt, scale, date="2026-12-17"):
@@ -373,17 +374,17 @@ def preview(S, fn):
                 ax.plot([q[0], q[0]], [q[1], y + (1.5 if y > q[1] else -1.5)], "0.5", lw=0.3, zorder=zz())
             ax.plot([p1[0], p2[0]], [y, y], "0.5", lw=0.3, zorder=zz())
             t = (ov.replace("<>", "%g" % round(v, 1)) if ov else "%g" % round(v, 1)).replace("%%c", "Ø")
-            ax.text((p1[0] + p2[0]) / 2, y + 0.8, t, fontsize=6, ha="center", va="bottom", color="tab:blue", zorder=zz())
+            ax.text((p1[0] + p2[0]) / 2, y + 0.8, t, fontsize=DIMTXT*2, ha="center", va="bottom", color="tab:blue", zorder=zz())
         elif kind == "dv":
             p1, p2, x, ov, v = d
             for q in (p1, p2):
                 ax.plot([q[0], x + (1.5 if x > q[0] else -1.5)], [q[1], q[1]], "0.5", lw=0.3, zorder=zz())
             ax.plot([x, x], [p1[1], p2[1]], "0.5", lw=0.3, zorder=zz())
             t = (ov.replace("<>", "%g" % round(v, 1)) if ov else "%g" % round(v, 1)).replace("%%c", "Ø")
-            ax.text(x - 0.8, (p1[1] + p2[1]) / 2, t, fontsize=6, ha="right", va="center", rotation=90, color="tab:blue", zorder=zz())
+            ax.text(x - 0.8, (p1[1] + p2[1]) / 2, t, fontsize=DIMTXT*2, ha="right", va="center", rotation=90, color="tab:blue", zorder=zz())
         elif kind == "ld":
             pt, p2, p3, txt, dd = d
             ax.plot([pt[0], p2[0], p3[0]], [pt[1], p2[1], p3[1]], "0.5", lw=0.4, zorder=zz())
-            ax.text(p3[0] + (0.8 if dd == 1 else -0.8), p3[1] + 0.6, txt.replace("%%c", "Ø"), fontsize=5.2,
+            ax.text(p3[0] + (0.8 if dd == 1 else -0.8), p3[1] + 0.6, txt.replace("%%c", "Ø"), fontsize=DIMTXT*1.9,
                     ha="left" if dd == 1 else "right", va="bottom", color="tab:blue", zorder=zz())
     fig.savefig(fn, facecolor="white")
