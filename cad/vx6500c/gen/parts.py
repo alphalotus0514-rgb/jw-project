@@ -8,7 +8,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R30_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R31_"
 DATE = "2026-12-24"
 rad = math.radians
 
@@ -232,7 +232,7 @@ def wrap(l, n=900):
 SHEETS = []
 def finish(S, n, title, k, mat="SS400"):
     title_block(S, title, "VX6500C 칩 컨베이어", mat, "1 SET", "미확정", "미산출", "1:%d" % k, DATE)
-    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R30-%02d" % n)
+    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R31-%02d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_%02d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -616,7 +616,7 @@ CX_, CFL, CDP, CUP = (BX[0]-7.5, BX[1]+7.5), 20.0, 52.0, 69.0    # 카바 앞뒤
 CHT, CNX = 2*CUP, 40.0                            # 카바 높이, 조절 볼트 자리 홈
 SHL = (48.0, 156.7)                               # 축이 몸체 밖으로 나온 길이 (반대쪽, 모터쪽)
 PIN, TW, TD, TY = 100.0, 110.0, 54.0, 76.0        # 회전 방지 핀까지, BKT 폭, 나온 길이, 윗면 (축 아래)
-RING = BT+2.5+34                                  # 베어링 내륜 바깥 끝
+RING = BT+2.5+34.1                                 # 베어링 내륜 바깥 끝
 assert XE-XS+CX_[0]-CFL > 0 and CUP < HH-YS and CUP < TY < YS-BT and CDP-T > max(RING, SHL[0]) and CDP+3 < 59
 assert SLC <= XS-STK/2 and BH/2+5 < CUP-T and CUP+5 < TY
 def slot(c, w, L):                               # 가로 장공 (c 중심, w 폭, L 전체 길이)
@@ -634,6 +634,34 @@ def drive_end(B):                                # 헤드 쪽에서 본 카바, 
     B.rect(g-157, -60, g-68, 84, "PHANTOM"); B.rect(g-68, -57, g-59, 57, "PHANTOM"); B.rect(g-181, -20, g-157, 60, "PHANTOM"); B.poly([(g-150, 84), (g-150, 108.7), (g-73, 108.7), (g-73, 84)], False, "PHANTOM")
     B.rect(g-68, -PIN-14, g-62, -57, "PHANTOM"); B.line((g-75, -PIN), (g-TD+18, -PIN), "CENTER")
     B.poly([(g, -TY), (g-TD, -TY), (g-TD, -PIN-20), (g-TD+BT, -PIN-20), (g-TD+BT, -TY-BT), (g, -TY-BT)])
+# UCTM205A 그림: 틀 바깥 치수는 판매처 치수표, 베어링 UC205 는 Timken 치수표 (D52, B34.1, C17, S14.3, 멈춤 나사 5.5). 틀 안쪽 창, 하우징, 너트 모양은 어림
+BROD, BRB, BRCW, BRS, BRG = 52.0, 34.1, 17.0, 14.3, 5.5
+UWH, UHL, UWL = 34.0, 30.0, (5.0, 12.0)          # 틀 안쪽 창 반높이, 하우징 반길이, 틀 앞뒤 벽
+def cosd(a): return math.cos(rad(a))
+def sind(a): return math.sin(rad(a))
+def hexa(c, af, a0=0): return [(c[0]+af/3**.5*cosd(a0+60*i), c[1]+af/3**.5*sind(a0+60*i)) for i in range(6)]
+def brg_front(A, fine=True):                     # 정면 (축 = 원점, +x = 조절 볼트 쪽)
+    S = A.S; A.rect(UF0, -UW/2, UF1, UW/2); A.rect(UF0+UWL[0], -UWH, UF1-UWL[1], UWH)
+    A.poly([(-UHL, -UWH), (UHL, -UWH), (UHL, -14), (UHL+10, -14), (UHL+10, 14), (UHL, 14), (UHL, UWH), (-UHL, UWH)])
+    for y in (-7, 7): A.line((UHL+10, y), (UF1-UWL[1], y)); A.line((UF1+11, y), (UF1+30, y))
+    A.line((UF1+30, -7), (UF1+30, 7)); A.rect(UF1, -12.1, UF1+11, 12.1)
+    if fine:
+        for y in (-5.8, 5.8): A.line((UHL+10, y), (UF1-UWL[1], y), "THIN"); A.line((UF1+11, y), (UF1+30, y), "THIN")
+        for y in (-6, 6): A.line((UF1, y), (UF1+11, y))
+        for y in (-UWH+4, UWH-4): A.line((-UHL, y), (UHL, y), "THIN")
+    S.LY("OUTLINE"); S.CIR(A(0, 0), BROD/2/A.k); S.CIR(A(0, 0), 12.5/A.k); S.CIR(A(0, 0), 17/A.k)
+    if fine: S.LY("THIN"); S.CIR(A(0, 0), 22.5/A.k)
+    for x in (UF0+10, UF1-10):
+        for y in (-UQ/2, UQ/2): A.poly(hexa((x, y), 13)); S.LY("THIN"); S.CIR(A(x, y), 8/A.k)
+    if fine:
+        for a in (90, 210): A.line((12.5*cosd(a)-2.5*sind(a), 12.5*sind(a)+2.5*cosd(a)), (17*cosd(a)-2.5*sind(a), 17*sind(a)+2.5*cosd(a)), "THIN"); A.line((12.5*cosd(a)+2.5*sind(a), 12.5*sind(a)-2.5*cosd(a)), (17*cosd(a)+2.5*sind(a), 17*sind(a)-2.5*cosd(a)), "THIN")
+def brg_sec(R, L, C, hatch=None):                # 축을 지나는 세로 단면. 가로 = BKT 면에서 나온 거리
+    c = 2.5+BRS; a, b = 2.5, 2.5+BRB
+    for m in (-1, 1):
+        y = lambda v: m*v
+        R(0, y(UWH), UH, y(UW/2)); R(3, y(BROD/2), UH-3, y(UWH-1)); R(c-BRCW/2, y(22.5), c+BRCW/2, y(BROD/2)); R(a, y(12.5), b, y(17)); C((c, y(19.75)), 3.97)
+        if hatch: hatch([(0, y(UWH)), (UH, y(UWH)), (UH, y(UW/2)), (0, y(UW/2))], .5); hatch([(3, y(BROD/2)), (UH-3, y(BROD/2)), (UH-3, y(UWH-1)), (3, y(UWH-1))], .35)
+    R(b-BRG-3, 12.5, b-BRG+3, 17)
 k = 4
 view(S, "drv1", 14, 140, 130, 271, "모터 BKT 자리 (1:4)", 60)
 class VM(V):                                     # 좌우를 뒤집은 뷰
@@ -649,11 +677,8 @@ S.LY("TEXT"); S.TX((20, 250), 2.4, "가는 점선: 축상 기어드모터 (구�
 view(S, "drv2", 132, 140, 248, 271, "베어링 쪽, 카바 뺀 모습 (1:4)", 66)
 A = V(S, 180, 200, k)                             # 베어링 쪽
 A.poly([(200, dy), (-130, dy), (-130, HTP-YS), (200, HTP-YS)], False, "PHANTOM")
-A.poly(BKO); A.rect(UF0, -UW/2, UF1, UW/2, "THIN"); A.rect(UF0+18, -UW/2+20, UF1-18, UW/2-20, "THIN"); A.rect(UF1, -7, UF1+30, 7, "THIN")
-S.LY("OUTLINE"); S.CIR(A(0, 0), 12.5/k); S.LY("THIN"); S.CIR(A(0, 0), 26/k); S.LY("PHANTOM")
+A.rect(BX[0], -BH/2, BX[1], BH/2); A.poly([(BX[0], SW/2)]+arc((STK/2, 0), SW/2, 90, -90, 12)+[(BX[0], -SW/2)], False, "HIDDEN"); brg_front(A, False); S.LY("PHANTOM")
 for m in (-1, 1): S.CIR(A(m*STK/2, 0), 12.5/k)
-for x in (UF0+10, UF1-10):
-    for y in (-UQ/2, UQ/2): S.LY("OUTLINE"); S.CIR(A(x, y), 4/k)
 S.CENTERX(A(0, 0), 5)
 A.dh((-STK/2, 0), (STK/2, 0), 168, " "); A.dh((-130, dy), (0, 0), 160); A.dv((200, dy), (0, 0), 238)
 S.LY("TEXT"); S.TX((181.2, 170.9), 3.0, "55", 0); A.ld((UF1-30, UW/2), 60, 26, 0, "UCTM205A"); A.ld((BX[0]+10, BH/2), 94, 24, 0, "#34 BKT 10t"); A.ld((UF1+25, -7), -60, 34, 0, "조절 볼트 M14")
@@ -664,7 +689,7 @@ for m in (-1, 1):
     x = lambda d: m*(W/2+d)
     def bx_(a, b, y, l="OUTLINE"): B.rect(min(x(a), x(b)), -y, max(x(a), x(b)), y, l)
     B.line((x(0), -YS), (x(0), HH-YS)); B.line((x(-T), -YS), (x(-T), HH-YS-T)); B.poly([(x(0), HH-YS), (x(-IN), HH-YS), (x(-IN), HH-YS+NK)], False)
-    bx_(0, BT, BH/2); bx_(BT, BT+UH, UW/2, "THIN"); bx_(BT+2.5, RING, 17, "THIN")
+    bx_(0, BT, BH/2); brg_sec(lambda a, b, c, d: B.rect(min(x(BT+a), x(BT+c)), min(b, d), max(x(BT+a), x(BT+c)), max(b, d), "OUTLINE" if abs(d) == UW/2 else "THIN"), None, lambda c, r_: (S.LY("THIN"), S.CIR(B(x(BT+c[0]), c[1]), r_/k)))
     B.line((m*SPC/2, -66), (m*SPC/2, 66), "CENTER"); B.rect(m*SPC/2-3.6, -SOD/2, m*SPC/2+3.6, SOD/2, "THIN")
 B.rect(-W/2-SHL[1], -12.5, W/2+SHL[0], 12.5); B.line((-W/2-195, 0), (W/2+80, 0), "CENTER"); drive_end(B)
 B.dh((-W/2, -YS), (W/2, -YS), 160); B.dh((-W/2-SHL[1], 0), (-W/2, -YS), 160); B.dh((W/2, -YS), (W/2+SHL[0], 0), 160); B.dh((-SPC/2, 0), (SPC/2, 0), 168); B.dh((-W/2-SHL[1], 0), (W/2+SHL[0], 0), 152)
@@ -710,6 +735,21 @@ for y0, t_ in ((102, "축 끝 쪽"), (64, "모터 쪽 (축 홈)")):
     S.LY("TEXT"); S.TX((310, y0+(11 if y0 == 102 else 18.5)), 2.0, t_, 1); S.TX((310, y0+(7 if y0 == 102 else 1.8)), 1.8, "4-%%c6 (124 × 74)" if y0 == 102 else "", 1) if y0 == 102 else None; A.dv((70, 0), (70, 90), 334.5)
     A.dh((-70, 0), (70, 0), y0-5.5)
     if y0 == 64: S.TX((310, 62), 1.8, "홈 86 × 60, R15", 1)
+k = 3
+view(S, "brg", 0, 0, 134, 65, "베어링 UCTM205A (구매품, 참고 치수) (1:3)", 60)
+A = V(S, 40, 30, k); brg_front(A); S.CENTERX(A(0, 0), BROD/2/k+3)
+for x in (UF0+10, UF1-10):
+    for y in (-UQ/2, UQ/2): S.CENTERX(A(x, y), 3)
+yb, yt = A(0, -UW/2)[1], A(0, UW/2)[1]
+A.dh((UF0+10, -UQ/2), (UF1-10, -UQ/2), yb-5, "(<>)"); A.dh((UF0, -UW/2), (UF1, -UW/2), yb-10, "(<>)"); A.dv((UF0+10, -UQ/2), (UF0+10, UQ/2), A(UF0, 0)[0]-6, "(<>)"); A.dv((UF0, -UW/2), (UF0, UW/2), A(UF0, 0)[0]-12, "(<>)")
+ldt(A, (UF1-10, UQ/2), A(UF1+7, UQ/2-10), 1, "4-M8 볼트"); ldt(A, (UF1+22, -7), A(UF1+4, -26), 1, "조절 M14"); ldt(A, (UHL-4, UWH-9), A(UHL+14, 20), 1, "하우징")
+A = V(S, 103, 30, k)
+def hz(lp, sc): S.LY("HATCH"); S.HATCH([[A(*q) for q in lp]], sc)
+brg_sec(lambda a, b, c, d: A.rect(a, min(b, d), c, max(b, d)), None, lambda c, r_: (S.LY("OUTLINE"), S.CIR(A(*c), r_/k)), hz)
+A.line((-6, 0), (46, 0), "CENTER"); A.line((0, -UW/2-6), (0, UW/2+6), "PHANTOM")
+A.dh((0, -UW/2), (UH, -UW/2), yb-5, "(<>)"); A.dh((2.5, 17), (2.5+BRB, 17), yt+5, "(<>)"); A.dv((2.5+BRB, -12.5), (2.5+BRB, 12.5), A(40, 0)[0]+4, "(%%c<>)"); A.dv((2.5+BRS+BRCW/2, -BROD/2), (2.5+BRS+BRCW/2, BROD/2), A(40, 0)[0]+9, "(%%c<>)")
+ldt(A, (2.5+BRB-BRG, 15), A(62, 38), 1, "멈춤 나사"); ldt(A, (2.5+BRS, -24), A(58, -44), 1, "UC205")
+k = 4
 S.blk("drvbuy", (342, 54, 406, 138)); S.LY("THIN"); S.RECT(342, 54, 406, 138); S.LY("TEXT"); S.TX((346, 133), 3.2, "구동부 구매품", 0)
 for i, (a, b) in enumerate((("베어링 UCTM205A", "2"), ("축상 기어드모터 0.25kW", "1"), ("  4P 220/380V 1/244", ""), ("베어링 볼트 M8 × 25*", "8"), ("카바 용접 볼트 M8 × 20*", "8"), ("  너트, 와셔 M8", "8"), ("PC판 볼트 M5 × 10*", "8"), ("  너트, 와셔 M5", "8"), ("회전 방지 M12 × 55*", "1"), ("  이중 너트, 와셔 M12", "1조"))): S.TX((346, 126-i*5), 2.3, a, 0); S.TX((401, 126-i*5), 2.3, b, 2)
 S.TX((346, 70), 2.2, "구동축 #38, 스프라켓 #39,", 0); S.TX((346, 66), 2.2, "KEY #40은 09장에 있음.", 0)
