@@ -7,7 +7,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_부품도면_R19_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_부품도면_R20_"
 DATE = "2026-12-24"
 rad = math.radians
 
@@ -154,7 +154,7 @@ def wrap(l, n=900):
     return "\n".join(out + [cur])
 def finish(S, n, title, k, qty="1 SET", mat="SS400", rows=()):
     title_block(S, title, "VX6500C 칩 컨베이어", mat, qty, "미확정", "미산출", "1:%d" % k, DATE, rows, "제작·조립 도면 보강")
-    save_plot(S, PC + str(n), "VX6500C-R19-PART%d" % n)
+    save_plot(S, PC + str(n), "VX6500C-R20-PART%d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_parts%d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -170,7 +170,7 @@ DRY, DRL = 50.4, 300.0; a, b = LF-17-DRL, LF-17   # 드레인 구멍 (한쪽 면
 assert r1+22+.8 < DRY-9 and DRY+9 < r2-3.2-.8
 A.poly(arc((b, DRY), 9, -90, 90, 10) + arc((a, DRY), 9, 90, 270, 10)); A.line((a-14, DRY), (b+14, DRY), "CENTER")
 A.dh((0, 0), (LF, 0), 204); A.dh((a, DRY), (b, DRY), 211.5); A.dh((b, DRY), (LF, 0), 211.5)
-A.dv((LF, 0), (LF, DRY), 337)
+A.dv((LF, 0), (LF, DRY), 341.2)
 A.ld((LF-200, DRY+9), 110, 20, 0, "드레인 장공 폭 18, 중심 거리 300 (한쪽 면만)*")
 B = V(S, 364, 218, k); B.poly(strip(SEC_STR)); B.line((0, -20), (0, D+25), "CENTER")
 B.dh((-W/2, 0), (W/2, 0), 204); B.dv((W/2, 0), (W/2, D), 385); B.dh((-W/2, D), (-W/2+T+FL, D), 238); B.dh((-W/2+T+FL, D), (W/2-T-FL, D), 245)
@@ -419,7 +419,7 @@ bal(arc(CB, 200, -60, -60, 1)[0], "B", -165, 22, 7); bal(arc(CB, RB, -45, -45, 1
 bal((40, 45), "T", 112, 26, 11); bal((-RT*.94, RT*1.35), "T", 45, 14, 12); bal((o[0]+nu(D+NK+T, 300)[0], o[1]+nu(D+NK+T, 300)[1]), "B", 30, 18, 13)
 bal((-LF+965.5, 50), "B", -70, 10, 15)
 A.dv((OX-top[0]-XE, 0), M((XS, YS), "H"), 18)
-A.dh(M((0, 0)), M((-TOT, 0)), 133); A.dh(M((0, 0)), M((-LF, 0)), 140); A.dv(M((-TOT, 0)), (OX+TOT, 0), A(OX+2420, 0)[0], "(<>)")
+A.dh(M((0, 0)), M((-TOT, 0)), 133); A.dh(M((0, 0)), M((-LF, 0)), 140); A.dv(M((-TOT, 0)), (OX+TOT, 0), A(OX+TOT+120, 0)[0], "(<>)")
 A.da(M((top[0]+nu(D+NK)[0], top[1]+nu(D+NK)[1])), M((o[0]+nu(D+NK)[0], o[1]+nu(D+NK)[1])), 8)
 assert abs(math.hypot(g[0]-top[0], g[1]-top[1])-240) < .01 and abs(M(g)[1]-800) < .01
 A.da(M(g), M(top), 8); A.dv((gx, 0), (gx, 800), A(gx, 0)[0]-13); A.dh(M((XE, HH+80), "H"), M((XE-80, HH+80), "H"), 268); A.dh(M((XE-80, HH+80), "H"), M((XE-360, HH+80), "H"), 268)
