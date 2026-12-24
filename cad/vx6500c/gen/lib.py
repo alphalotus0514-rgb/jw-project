@@ -21,6 +21,34 @@ SC_PREV = 1
 DIMTXT = 3.0       # 치수, 지시선 글자 높이 (출력 mm)
 
 
+def arcs(pts, closed, tol=.004, most=19.0):
+    """잘게 나눈 점들 가운데 한 원 위에 있는 곳을 진짜 호로 바꾼다 (레이저 업체에 보낼 외형). → [(점, bulge)]"""
+    P = [tuple(q[:2]) for q in pts]; P = [q for i, q in enumerate(P) if i == 0 or math.dist(q, P[i-1]) > 1e-7]
+    if closed and len(P) > 1 and math.dist(P[0], P[-1]) < 1e-7: P.pop()
+    n = len(P)
+    if n < 5: return [(q, 0.0) for q in P]
+    def turn(a, b, c): u, v = (b[0]-a[0], b[1]-a[1]), (c[0]-b[0], c[1]-b[1]); return math.degrees(math.atan2(u[0]*v[1]-u[1]*v[0], u[0]*v[0]+u[1]*v[1]))
+    if closed: s = max(range(n), key=lambda i: abs(turn(P[i-1], P[i], P[(i+1) % n]))); P = P[s:]+P[:s]+[P[s]]
+    def circ(a, b, c):
+        d = 2*(a[0]*(b[1]-c[1])+b[0]*(c[1]-a[1])+c[0]*(a[1]-b[1]))
+        if abs(d) < 1e-9: return None
+        A, B, C = (q[0]**2+q[1]**2 for q in (a, b, c)); o = ((A*(b[1]-c[1])+B*(c[1]-a[1])+C*(a[1]-b[1]))/d, (A*(c[0]-b[0])+B*(a[0]-c[0])+C*(b[0]-a[0]))/d); return o, math.dist(o, a)
+    out, i, t = [], 0, tol/SC
+    while i < len(P)-1:
+        j = i; f = circ(P[i], P[i+2], P[i+4]) if i+4 < len(P) else None
+        if f:
+            ref = 1.4*sorted(math.dist(P[q], P[q+1]) for q in range(i, i+4))[1]          # 곧은 변이 호에 섞이지 않게 (긴 변은 뺌)
+            o, r = f; an = lambda a, b: math.degrees(math.atan2((a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]), (a[0]-o[0])*(b[0]-o[0])+(a[1]-o[1])*(b[1]-o[1])))
+            sg = 1 if an(P[i], P[i+1]) > 0 else -1
+            while j+1 < len(P) and abs(math.dist(P[j+1], o)-r) < t and math.dist(P[j], P[j+1]) < ref and 0 < an(P[j], P[j+1])*sg < most: j += 1
+        if j-i >= 4:
+            m = [i, j] if sum(an(P[q], P[q+1]) for q in range(i, j))*sg < 170 else [i, (i+j)//2, j]
+            for a, b in zip(m, m[1:]): out.append((P[a], math.tan(math.radians(sum(an(P[q], P[q+1]) for q in range(a, b)))/4)))
+            i = j
+        else: out.append((P[i], 0.0)); i += 1
+    if not closed: out.append((P[-1], 0.0))
+    return out
+
 class Sheet:
     def __init__(self):
         self.out = []      # lisp lines
@@ -49,7 +77,9 @@ class Sheet:
         self.prims.append(("l", self.lay, [a, b]))
 
     def PL(self, pts, closed=True):
-        self.e("(PL (list %s) %s)" % (" ".join(self.p(q) for q in pts), "T" if closed else "nil"))
+        B = arcs(pts, closed)
+        if any(b for q, b in B): self.e("(PLB2 (list %s) %s)" % (" ".join("(list %s %.8f)" % (self.p(q), b) for q, b in B), "T" if closed else "nil"))
+        else: self.e("(PL (list %s) %s)" % (" ".join(self.p(q) for q in pts), "T" if closed else "nil"))
         self.prims.append(("l", self.lay, list(pts) + ([pts[0]] if closed else [])))
 
     def RECT(self, x1, y1, x2, y2):
@@ -65,11 +95,11 @@ class Sheet:
         self.PL(pts)
 
     def CIR(self, c, r):
-        self.e("(CIR %s %.3f)" % (self.p(c), r))
+        self.e("(CIR %s %.5f)" % (self.p(c), r))
         self.prims.append(("c", self.lay, (c, r)))
 
     def ARC(self, c, r, a0, a1):
-        self.e("(ARC %s %.3f %.3f %.3f)" % (self.p(c), r, a0, a1))
+        self.e("(ARC %s %.5f %.4f %.4f)" % (self.p(c), r, a0, a1))
         self.prims.append(("a", self.lay, (c, r, a0, a1)))
 
     def TX(self, pt, h, s, j=0, bold=False):
@@ -173,7 +203,7 @@ def lisp_header(title):
                    (mapcar '(lambda (p) (cons 10 (S2 p))) pts))))
 (defun PLB2 (pb cl)
   (entmake (append (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") (cons 8 *lay*)
-                         '(100 . "AcDbPolyline") (cons 90 (length pb)) (cons 70 (if cl 1 0)))
+                         '(100 . "AcDbPolyline") (cons 90 (length pb)) (cons 70 (if cl 129 128)))
                    (apply 'append (mapcar '(lambda (x) (list (cons 10 (S2 (car x))) (cons 42 (cadr x)))) pb)))))
 (defun RAD (d) (/ (* d pi) 180.0))
 (defun CIR (c r) (entmake (list '(0 . "CIRCLE") (cons 8 *lay*) (cons 10 (S2 c)) (cons 40 (* *SC* r)))))

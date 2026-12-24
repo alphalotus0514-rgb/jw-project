@@ -22,7 +22,7 @@ class VC(V):                                          # 평면도: 전기박스�
         for a, b in zip(pts, pts[1:]+(pts[:1] if closed else [])): s.line(a, b, lay)
     def rect(s, x1, y1, x2, y2, lay="OUTLINE"): s.poly([(x1, y1), (x2, y1), (x2, y2), (x1, y2)], True, lay)
 k = 12; S = start(k, "VX6500C assembly third angle")
-head(S, "VX6500C 전체 조립도 (제3각법)", "02장 / 모형 1:1, A3 출력 1:12")
+head(S, "VX6500C 전체 조립도 (제3각법)", "02장 / 실제 크기 1:1, A3 출력 1:12")
 X0, Y0, CY, CX = 92, 90, 243, 47                     # 정면도 원점, 평면도 중심, 좌측면도 중심
 A = V(S, X0, Y0, k); P = VC(S, X0, CY, k); L = V(S, CX, Y0, k)
 W2, NI = W/2, W/2-IN                                 # 몸체 반폭, 윗날개 안쪽 반폭
@@ -159,8 +159,8 @@ def balloon(n, p, c):                              # 그림 위 점 p (용지), 
     d = math.dist(p, c); Sheet.BAL(S, p, math.degrees(math.atan2(c[1]-p[1], c[0]-p[0])), d-3.2, n)
 for n, p, c in ((1, (99, 174.2), (76, 160)), (2, A(620, 850), (171, 171)), (3, A(940, 330), (152, 105)), (4, A(2050, 250), (286, 136)), (5, A(3380, 215), (362, 97)), (6, A(613, 1010), (171, 186)), (7, A(1750, 385), (254, 136)), (8, (144, 133), (114, 127)), (9, A(130, 1100), (76, 191)),
                 (11, A(118, 1122), (76, 203)), (12, A(265, 1040), (114, 156)), (13, P(sx+230, W2+110), (150, 270)), (16, A(3451.4, 257), (376, 97)), (17, A(600, 60), (118, 95)), (18, A(330, 1330), (130, 209))): balloon(n, p, c)
-title_block(S, "전체 조립도 (제3각법)", "VX6500C 칩 컨베이어", "SS400", "1 SET", "미확정", "미산출", "1:%d" % k, DATE, (), "")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R36_02_전체_조립도_3각법", "VX6500C-R36-02")
+title_block(S, "전체 조립도 (제3각법)", "VX6500C 칩 컨베이어", "SS400", "1 SET", "미확정", "미산출", "1:1", DATE, (), "")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R37_02_전체_조립도_3각법", "VX6500C-R37-02")
 src = "\n".join(wrap(l) for l in S.out) + "\n"; assert max(map(len, src.split("\n"))) < 1500
 open(os.path.join(OUT, "vx6500c_02_src.lsp"), "w", encoding="utf-8").write(src)
 preview(S, "/tmp/w/s02.png")
