@@ -49,7 +49,7 @@ put([(XE, HH+NK+T), (XE+T, HH+NK+T), (XE+T, HH+NK+T-DH), (XE, HH+NK+T-DH)], "H")
 put([(XE-BE0, HH), (XE-BE0, HH+80), (XE-BE1, HH+80), (XE-BE1, HH)], "H"); put([(XE-BE0, HH+80), (XE-BE0, HH+200), (XE-BE1, HH+200), (XE-BE1, HH+80)], "H", True, "PHANTOM")
 sx, sy = M((XS, YS), "H"); S.CENTERX(A(sx, sy), 4); S.LY("OUTLINE"); S.CIR(A(sx, sy), 12.5/k)
 D_ = V(S, *A(sx, sy), k)                              # 구동부: 앞쪽 카바, 뒤쪽 모터(숨은선)
-D_.poly([(CX_[1]+CFL, -CNX/2), (CX_[1]+CFL, -CUP), (CX_[0]-CFL, -CUP), (CX_[0]-CFL, CUP), (CX_[1]+CFL, CUP), (CX_[1]+CFL, CNX/2), (CX_[1], CNX/2), (CX_[1], -CNX/2)]); D_.rect(CX_[1], -7, UF1+30, 7); D_.rect(CX_[0], -CUP, CX_[1], CUP); D_.rect(WC-55, -30, WC+55, 30); D_.rect(WC-70, -45, WC+70, 45, "THIN")
+D_.poly([(CX_[1]+CFL, -CNX/2), (CX_[1]+CFL, -CUP), (CX_[0]-CFL, -CUP), (CX_[0]-CFL, CUP), (CX_[1]+CFL, CUP), (CX_[1]+CFL, CNX/2), (CX_[1], CNX/2), (CX_[1], -CNX/2)]); D_.rect(CX_[1], -7, UBE, 7); D_.rect(CX_[0], -CUP, CX_[1], CUP); D_.rect(WC-55, -30, WC+55, 30); D_.rect(WC-70, -45, WC+70, 45, "THIN")
 S.LY("OUTLINE"); S.CIR(A(sx, sy), 24/k)
 motor_side(D_, "HIDDEN")
 
