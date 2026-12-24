@@ -49,7 +49,7 @@ put([(XE, HH+NK+T), (XE+T, HH+NK+T), (XE+T, HH+NK+T-DH), (XE, HH+NK+T-DH)], "H")
 put([(XE-BE0, HH), (XE-BE0, HH+80), (XE-BE1, HH+80), (XE-BE1, HH)], "H"); put([(XE-BE0, HH+80), (XE-BE0, HH+200), (XE-BE1, HH+200), (XE-BE1, HH+80)], "H", True, "PHANTOM")
 sx, sy = M((XS, YS), "H"); S.CENTERX(A(sx, sy), 4); S.LY("OUTLINE"); S.CIR(A(sx, sy), 12.5/k)
 D_ = V(S, *A(sx, sy), k)                              # 구동부: 앞쪽 카바, 뒤쪽 모터(숨은선)
-D_.poly([(CX_[1]+CFL, -CNX/2), (CX_[1]+CFL, -CUP), (CX_[0]-CFL, -CUP), (CX_[0]-CFL, CUP), (CX_[1]+CFL, CUP), (CX_[1]+CFL, CNX/2), (CX_[1], CNX/2), (CX_[1], -CNX/2)]); D_.rect(CX_[1], -7, UF1+30, 7); D_.rect(CX_[0], -CUP, CX_[1], CUP); D_.rect(-55, -30, 55, 30); D_.rect(-70, -45, 70, 45, "THIN")
+D_.poly([(CX_[1]+CFL, -CNX/2), (CX_[1]+CFL, -CUP), (CX_[0]-CFL, -CUP), (CX_[0]-CFL, CUP), (CX_[1]+CFL, CUP), (CX_[1]+CFL, CNX/2), (CX_[1], CNX/2), (CX_[1], -CNX/2)]); D_.rect(CX_[1], -7, UF1+30, 7); D_.rect(CX_[0], -CUP, CX_[1], CUP); D_.rect(WC-55, -30, WC+55, 30); D_.rect(WC-70, -45, WC+70, 45, "THIN")
 S.LY("OUTLINE"); S.CIR(A(sx, sy), 24/k)
 motor_side(D_, "HIDDEN")
 
@@ -76,7 +76,7 @@ for b in BARS:                                                           # 연�
     for q in (-125, 125): P.line((c+q, -NI), (c+q, NI), "THIN")
 P.rect(OX+346, -NI, OX+384, NI)
 for m in (-1, 1):                                                        # 베어링 카바, PC판
-    P.poly([(sx+CX_[0], m*W2), (sx+CX_[0], m*(W2+CDP)), (sx+CX_[1], m*(W2+CDP)), (sx+CX_[1], m*W2)], False); P.poly([(sx-70, m*(W2+CDP)), (sx-70, m*(W2+CDP+3)), (sx+70, m*(W2+CDP+3)), (sx+70, m*(W2+CDP))], False)
+    P.poly([(sx+CX_[0], m*W2), (sx+CX_[0], m*(W2+CDP)), (sx+CX_[1], m*(W2+CDP)), (sx+CX_[1], m*W2)], False); P.poly([(sx+WC-70, m*(W2+CDP)), (sx+WC-70, m*(W2+CDP+3)), (sx+WC+70, m*(W2+CDP+3)), (sx+WC+70, m*(W2+CDP))], False)
     P.poly([(sx+CX_[0], m*(W2+T)), (sx+CX_[0]-CFL, m*(W2+T)), (sx+CX_[0]-CFL, m*W2)], False); P.poly([(sx+CX_[1], m*(W2+T)), (sx+CX_[1]+CFL, m*(W2+T)), (sx+CX_[1]+CFL, m*W2)], False)
 P.rect(sx-60, W2+68, sx+60, W2+157); P.rect(sx-57, W2+59, sx+57, W2+68); P.rect(sx-57, W2+157, sx+57, W2+181)   # 모터 (짧은 스커트 쪽)
 P.rect(sx+60, W2+75, sx+86, W2+150); P.rect(sx+86, W2+62, sx+135, W2+163); P.rect(sx+135, W2+55, sx+304, W2+170); P.rect(sx+154, W2+73, sx+234, W2+150); P.rect(sx+304, W2+65, sx+314, W2+160)
@@ -121,7 +121,7 @@ S.LY("TEXT")
 S.VT(62, 258, "평면도", 24, 3.4); S.VT(148, 212, "정면도", 24, 3.4); S.VT(16, 222, "좌측면도", 24, 3.4)
 S.LY("TEXT"); S.TX(P(OX+1150, -W2-OR-55), 2.2, "긴 스커트 + 우레탄판", 1); S.TX(P(OX+1500, W2+45), 2.2, "짧은 스커트", 1); S.TX(P(OX+130, W2+58), 2.2, "드레인", 1)
 S.TX(P(sx+175, W2+200), 2.2, "축상 모터", 0); S.TX(A((BE0+BE1)/2, HB+HH+140), 1.7, "전기박스", 1)
-for i, n in enumerate(["NOTE", "1. 바닥~베어링 센터 1100, 경사 프레임 800 기준. ( )는 계산한 값.", "2. 모터는 참고도면 크기. 베어링은 UCTM205A, 체인은 그리지 않음.", "3. 전기박스와 캐스터는 자리 표시용 모양 (현장 맞춤)."]): S.TX((18, 47-i*5), 2.4, n, 0)
+for i, n in enumerate(["NOTE", "1. 바닥~베어링 센터 1100, 경사 프레임 800 기준. ( )는 계산한 값.", "2. 모터는 참고도면 크기. 베어링은 UCTM205B, 체인은 그리지 않음.", "3. 전기박스와 캐스터는 자리 표시용 모양 (현장 맞춤)."]): S.TX((18, 47-i*5), 2.4, n, 0)
 S.VT(212, 212, "입체 참고도", 30, 3.4); iso.put(S, "전체", 187, 130, 303, 204, None, "ISOTHIN", False)
 
 # ================= 사양표 (주원 님 양식). 모르는 값은 "-" 글자 하나로 두어 캐드에서 더블클릭해 고친다 =================
@@ -132,7 +132,7 @@ SPECS = [("CONVEYOR LENGTH", [("HORIZONTAL", "(%.1f)" % HZ, "mm"), ("VERTICAL", 
          ("CHAIN", [("NO.", "RF2060R A2", ""), ("PITCH", "38.1", "mm"), ("ROW", "2", ""), ("SPROCKET", "8T", "")]),
          ("CLEAT", [("WIDTH", "-", "mm"), ("HEIGHT", "-", "mm"), ("PITCH", "EVERY(     )LINKS", "")]),
          ("GEAR MOTOR", [("MOTOR", "-", ""), ("TYPE", "축상 GEARED MOTOR", ""), ("SPECIFICATIONS", "-", ""), ("RATIO", "-", ""), ("SPEED", "-", "M/MIN")]),
-         ("", [("BEARING", "UCTM205A", ""), ("MAIN POWER", "-", "")])]
+         ("", [("BEARING", "UCTM205B", ""), ("MAIN POWER", "-", "")])]
 def vtext(x, y, h, t):                               # 세로 글자
     S.LY("TEXT"); S.e('(entmake (list \'(0 . "TEXT") (cons 8 *lay*) (cons 7 "OT_KOR") (cons 10 (S2 %s)) (cons 11 (S2 %s)) (cons 40 (* *SC* %s)) (cons 1 "%s") (cons 50 (/ pi 2)) \'(72 . 1) \'(73 . 2)))' % (S.p((x, y)), S.p((x, y)), h, t)); S.prims.append(("rt", S.lay, ((x, y), h, t, 90)))
 def spec_table(x0, yt, w1=8, w2=33, w3=55, rh=3.75):
@@ -152,7 +152,7 @@ print("사양표 아래 끝 %.1f, 센터 길이 %.0f" % (spec_table(308, 221), C
 
 # ================= 부품 내역 (볼트류 빼고) =================
 PL_ = [("헤드 프레임", "SS400 2.3t", "1"), ("경사 프레임", "SS400 2.3t, 800", "1"), ("하곡 프레임", "SS400 2.3t", "1"), ("직선 프레임", "SS400 2.3t, 2300", "1"), ("테일 프레임", "SS400 2.3t", "1"), ("TOP COVER", "SS400 2.3t", "1"), ("스커트, 우레탄판", "SS400 2.3t, 우레탄", "1조"), ("다리발", "SS400 3.2t", "1"), ("구동축", "S45C %%c25", "1"),
-       ("스프라켓", "2060 8T, S45C", "2"), ("베어링", "UCTM205A", "2"), ("베어링 카바", "SS400 2.3t, PC판", "2"), ("축상 기어드모터", "-", "1"), ("체인", "RF2060R A2", "2열"), ("클리트", "-", "-"), ("TAIL PULLEY", "S45C %%c47", "2"), ("캐스터", "M24", "2"), ("전기박스", "재사용", "1")]
+       ("스프라켓", "2060 8T, S45C", "2"), ("베어링", "UCTM205B", "2"), ("베어링 카바", "SS400 2.3t, PC판", "2"), ("축상 기어드모터", "-", "1"), ("체인", "RF2060R A2", "2열"), ("클리트", "-", "-"), ("TAIL PULLEY", "S45C %%c47", "2"), ("캐스터", "M24", "2"), ("전기박스", "재사용", "1")]
 S.LY("TEXT"); S.TX((120, 66.5), 3.0, "부품 내역", 0)
 for c in range(2): table_on(S, [(str(c*9+i+1),)+q for i, q in enumerate(PL_[c*9:c*9+9])], 120+c*74, 63.5, (7, 27, 28, 10), ("NO", "품명", "규격", "수량"), 4.0, 2.0)
 def balloon(n, p, c):                              # 그림 위 점 p (용지), 동그라미 가운데 c
@@ -160,7 +160,7 @@ def balloon(n, p, c):                              # 그림 위 점 p (용지), 
 for n, p, c in ((1, (99, 174.2), (76, 160)), (2, A(620, 850), (171, 171)), (3, A(940, 330), (152, 105)), (4, A(2050, 250), (286, 136)), (5, A(3380, 215), (362, 97)), (6, A(613, 1010), (171, 186)), (7, A(1750, 385), (254, 136)), (8, (144, 133), (114, 127)), (9, A(130, 1100), (76, 191)),
                 (11, A(118, 1122), (76, 203)), (12, A(265, 1040), (114, 156)), (13, P(sx+230, W2+110), (150, 270)), (16, A(3451.4, 257), (376, 97)), (17, A(600, 60), (118, 95)), (18, A(330, 1330), (130, 209))): balloon(n, p, c)
 title_block(S, "전체 조립도 (제3각법)", "VX6500C 칩 컨베이어", "SS400", "1 SET", "미확정", "미산출", "1:%d" % k, DATE, (), "")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R35_02_전체_조립도_3각법", "VX6500C-R35-02")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R36_02_전체_조립도_3각법", "VX6500C-R36-02")
 src = "\n".join(wrap(l) for l in S.out) + "\n"; assert max(map(len, src.split("\n"))) < 1500
 open(os.path.join(OUT, "vx6500c_02_src.lsp"), "w", encoding="utf-8").write(src)
 preview(S, "/tmp/w/s02.png")
