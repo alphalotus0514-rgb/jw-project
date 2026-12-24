@@ -7,7 +7,7 @@
 (defun L (a b) (entmake (list '(0 . "LINE") (cons 8 *lay*) (cons 10 (S2 a)) (cons 11 (S2 b)))))
 (defun PL (pts cl)
   (entmake (append (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") (cons 8 *lay*)
-                         '(100 . "AcDbPolyline") (cons 90 (length pts)) (cons 70 (if cl 1 0)))
+                         '(100 . "AcDbPolyline") (cons 90 (length pts)) (cons 70 (if cl 129 128)))
                    (mapcar '(lambda (p) (cons 10 (S2 p))) pts))))
 (defun PLB2 (pb cl)
   (entmake (append (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") (cons 8 *lay*)
