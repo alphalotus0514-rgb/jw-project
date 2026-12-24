@@ -418,12 +418,12 @@ def skirt(y1, y2, no, name, pts, L, w, zt):
 skirt(228, 271, 16, "TAIL SKIRT (긴 쪽, 몸체 밖으로 20)", SKL, TOT, IN+OR, RS)
 skirt(183, 226, 17, "TAIL SKIRT (짧은 쪽, 몸체 안으로 30)", SKS, TOT-200, IN-OL, RZ)
 cell(S, 14, 118, 110, 181, 18, "SKIRT 막음판", "SS400 2.3t / 짧은 쪽 1EA, 긴 쪽 1EA")
-A = V(S, 44, 136, k); assert HK == SH_; A.poly(PLL); cp = 2/math.hypot(1, PLS); A.poly([PLR[0], (PLR[1][0]-cp, PLR[1][1]-cp*PLS), (PLR[1][0], PLR[1][1]+2), PLR[2], PLR[3]]); A.ld((PLR[1][0]-1, PLR[1][1]+.6), -40, 6, 1, "C2"); A.poly([(IN, 0), (IN, -14), (W-IN, -14), (W-IN, 0)], False, "PHANTOM"); A.poly([(IN-LIP, HK), (IN-LIP, HK+T), (W-IN+LIP, HK+T), (W-IN+LIP, HK)], True, "PHANTOM")
+A = V(S, 44, 136, k); assert HK == SH_; A.poly(PLL); cp = 2/math.hypot(1, PLS); A.poly([PLR[0], (PLR[1][0]-cp, PLR[1][1]-cp*PLS), (PLR[1][0], PLR[1][1]+2), PLR[2], PLR[3]]); ldt(A, (PLR[1][0]-1, PLR[1][1]+.6), (91, 131), 1, "C2"); A.poly([(IN, 0), (IN, -14), (W-IN, -14), (W-IN, 0)], False, "PHANTOM"); A.poly([(IN-LIP, HK), (IN-LIP, HK+T), (W-IN+LIP, HK+T), (W-IN+LIP, HK)], True, "PHANTOM")
 A.dh((OL, RS), (IN, 0), 127); A.dh((W-IN, 0), PLR[1], 127); A.dh((IN, HK), (W-IN, HK), 150, "(<>)");
 A.dv(PLR[1], PLR[2], 82); A.dv(PLR[0], PLR[2], 89); A.dv((OL, RS), (OL, SH_), A(OL, 0)[0]-4); A.dv((IN, 0), (OL, SH_), A(OL, 0)[0]-11)
 S.LY("TEXT"); S.TX((A(W/2, 20)), 2.2, "뚫림", 1); S.TX((18, 121), 2.2, "점선: TOP COVER와 몸체 자리. 긴 쪽은 #16 안쪽에 끼움.", 0)
 EW, EH = W-OL+OR-2*T, D+SH_-2*RT
-AX0, AXH, AXB = 2*RT+1, D+SH_+30-(2*RT+1), 8.0       # 보조 스커트 아래 끝 (TAIL COVER 위 1), 높이, 볼트 자리
+AX0, AXH, AXB = 2*RT+1, 47.0, 8.0       # 보조 스커트 아래 끝 (TAIL COVER 위 1), 높이, 볼트 자리
 cell(S, 14, 54, 65, 116, 19, "TAIL END 막음판", "SS400 2.3t / 1EA")
 A = V(S, 20, 78, k); A.rect(0, 0, EW, EH); A.dh((0, 0), (EW, 0), 69); A.dv((EW, 0), (EW, EH), 57)
 cell(S, 67, 54, 110, 116, 25, "TAIL 보조 SKIRT*", "SS400 2.3t / 1EA")
@@ -724,7 +724,7 @@ S.LY("OUTLINE")
 for x in (CX_[0]-CFL/2, CX_[1]+CFL/2):
     for y in (-50, 50): S.CIR(A(x, y), 4.5/k)
 S.LY("TEXT"); S.TX((236, 65), 2.2, "날개 구멍 4-%%c9 (225 × 100)", 1)
-B = V(S, 229, 55.5, k); h = T/2; a, b = CX_; B.poly(strip([(a-CFL, h), (a+h, h), (a+h, CDP-h), (b-h, CDP-h), (b-h, h), (b+CFL, h)])); B.dv((b+CFL, 0), (b, CDP), 279.5); B.line((b-T, CNZ), (b, CNZ)); B.dv((b+CFL, 0), (b, CNZ), 271.5); B.ld((b-T/2, 28), 160, 9, 0, "옆벽 홈 40 × 40")
+B = V(S, 229, 55.5, k); h = T/2; a, b = CX_; B.poly(strip([(a-CFL, h), (a+h, h), (a+h, CDP-h), (b-h, CDP-h), (b-h, h), (b+CFL, h)])); B.dv((b+CFL, 0), (b, CDP), 279.5); B.line((b-T, CNZ), (b, CNZ)); B.dv((b+CFL, 0), (b, CNZ), 271.5); ldt(B, (b-T/2, 14), B(b+CFL+6, -20), 1, "옆벽 홈 40 × 40")
 A = V(S, 195, 99, k); A.poly(strip([(0, CUP-h), (-CDP+h, CUP-h), (-CDP+h, 30)])); A.poly(strip([(-CDP+h, -30), (-CDP+h, h-CUP), (0, h-CUP)])); A.line((0, -CUP-12), (0, CUP+12), "PHANTOM")   # 세로 단면
 S.LY("TEXT"); S.TX((181, 121), 2.2, "세로 단면", 0); S.TX((181, 77), 2.0, "점선: 몸체", 0)
 cell(S, 284, 54, 340, 138, 37, "PC판*", "투명 PC 3t / 2종 각 1EA")
@@ -905,8 +905,8 @@ for y, t_ in ((r1-3.2, 3.2), (r2-3.2, 3.2), (r3, 3.2)): A.rect(LT, y, 720, y+t_,
 A.poly(FBT)
 for x in BARS[:1]: A.rect(LT+x-19, BB, LT+x+19, BU); A.poly([(LT+x-156, BU), (LT+x-125, BU+19.5), (LT+x+125, BU+19.5), (LT+x+156, BU)], False)
 A.poly([(720, PU1)] + TPIN + [(720, PL1)], False, "CENTER"); tail_in(A)
-A.dh((0, 0), (LT, 0), 170); A.dh((LT, 0), (LT+BARS[0], BB), 170); A.dv((0, 0), (0, 2*RT), 396); A.dh((LT-65, BB), (LT, BB), 163.5, "65")
-lab((LT+330, BU+19.5), 95, 48, 1, "#33 부유 방지판"); lab((LT+BARS[0], BB), -100, 24, 0, "#15 연결 BAR FB38"); lab((LT-30, BB+2), -110, 32, 0, "#151 FB65"); lab((LT+80, D+100), 100, 16, 0, "#27 우레탄판"); lab((LT+560, D+30), 100, 26, 1, "#16 긴 스커트"); lab((-T, D+SH_+20), 75, 18, 0, "#25 보조 스커트"); lab((-RT*.77, RT*.36), -75, 28, 0, "#12 TAIL COVER")
+A.dh((LT, 0), (LT+BARS[0], BB), 170); A.dv((0, 0), (0, 2*RT), 391.5); A.dh((LT-65, BB), (LT, BB), 163.5, "65")
+lab((LT+330, BU+19.5), 95, 48, 1, "#33 부유 방지판"); lab((LT+BARS[0], BB), -78, 34, 0, "#15 연결 BAR FB38"); lab((LT-30, BB+2), -110, 32, 0, "#151 FB65"); lab((LT+130, D+100), 80, 32, 1, "#27 우레탄판"); lab((LT+560, D+30), 100, 26, 1, "#16 긴 스커트"); lab((-T, D+SH_+20), 75, 18, 0, "#25 보조 스커트"); lab((-RT*.77, RT*.36), -75, 28, 0, "#12 TAIL COVER")
 S.LY("TEXT"); S.TX((214, 148), 2.3, "TAIL 가이드, 브라켓, PULLEY(#41~#44)는 16장에 크게 그림.", 0); S.TX((214, 143), 2.3, "부유 방지판은 연결 BAR 위에 올려 용접 (3곳).", 0)
 
 view(S, "slpsec", 14, 54, 134, 134, "경사 프레임 단면 (1:2.5)", 34)
