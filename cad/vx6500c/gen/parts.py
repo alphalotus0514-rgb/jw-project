@@ -743,11 +743,12 @@ for x in (UF0+10, UF1-10):
 yb, yt = A(0, -UW/2)[1], A(0, UW/2)[1]
 A.dh((UF0+10, -UQ/2), (UF1-10, -UQ/2), yb-5, "(<>)"); A.dh((UF0, -UW/2), (UF1, -UW/2), yb-10, "(<>)"); A.dv((UF0+10, -UQ/2), (UF0+10, UQ/2), A(UF0, 0)[0]-6, "(<>)"); A.dv((UF0, -UW/2), (UF0, UW/2), A(UF0, 0)[0]-12, "(<>)")
 ldt(A, (UF1-10, UQ/2), A(UF1+7, UQ/2-10), 1, "4-M8 볼트"); ldt(A, (UF1+22, -7), A(UF1+4, -26), 1, "조절 M14"); ldt(A, (UHL-4, UWH-9), A(UHL+14, 20), 1, "하우징")
+ldt(A, (12.5*cosd(-35), 12.5*sind(-35)), A(52, -24), 1, "(%%c25)")
 A = V(S, 103, 30, k)
 def hz(lp, sc): S.LY("HATCH"); S.HATCH([[A(*q) for q in lp]], sc)
 brg_sec(lambda a, b, c, d: A.rect(a, min(b, d), c, max(b, d)), None, lambda c, r_: (S.LY("OUTLINE"), S.CIR(A(*c), r_/k)), hz)
 A.line((-6, 0), (46, 0), "CENTER"); A.line((0, -UW/2-6), (0, UW/2+6), "PHANTOM")
-A.dh((0, -UW/2), (UH, -UW/2), yb-5, "(<>)"); A.dh((2.5, 17), (2.5+BRB, 17), yt+5, "(<>)"); A.dv((2.5+BRB, -12.5), (2.5+BRB, 12.5), A(40, 0)[0]+4, "(%%c<>)"); A.dv((2.5+BRS+BRCW/2, -BROD/2), (2.5+BRS+BRCW/2, BROD/2), A(40, 0)[0]+9, "(%%c<>)")
+A.dh((0, -UW/2), (UH, -UW/2), yb-5, "(<>)"); A.dh((2.5, 17), (2.5+BRB, 17), yt+5, "(<>)"); A.dv((2.5+BRS+BRCW/2, -BROD/2), (2.5+BRS+BRCW/2, BROD/2), A(40, 0)[0]+7, "(%%c<>)")
 ldt(A, (2.5+BRB-BRG, 15), A(62, 38), 1, "멈춤 나사"); ldt(A, (2.5+BRS, -24), A(58, -44), 1, "UC205")
 k = 4
 S.blk("drvbuy", (342, 54, 406, 138)); S.LY("THIN"); S.RECT(342, 54, 406, 138); S.LY("TEXT"); S.TX((346, 133), 3.2, "구동부 구매품", 0)
