@@ -8,7 +8,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R27_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R28_"
 DATE = "2026-12-24"
 rad = math.radians
 
@@ -232,7 +232,7 @@ def wrap(l, n=900):
 SHEETS = []
 def finish(S, n, title, k, mat="SS400"):
     title_block(S, title, "VX6500C 칩 컨베이어", mat, "1 SET", "미확정", "미산출", "1:%d" % k, DATE)
-    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R27-%02d" % n)
+    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R28-%02d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_%02d_src.lsp" % n), "w", encoding="utf-8").write(src)

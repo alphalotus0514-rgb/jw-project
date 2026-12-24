@@ -29,7 +29,7 @@ class Sheet:
     # ---- helpers ----
     @staticmethod
     def p(pt):
-        return "'(%.3f %.3f)" % (pt[0], pt[1])
+        return "'(%.5f %.5f)" % (pt[0], pt[1])
 
     def LY(self, n):
         m = LMAP.get(n, n)
@@ -363,28 +363,32 @@ def preview(S, fn):
         elif kind == "t":
             pt, h, s, j = d
             ha = {0: "left", 1: "center", 2: "right"}[j]
-            ax.text(pt[0], pt[1], s.replace("%%c", "Ø").replace("%%d", "°").replace("%%p", "±"), fontsize=h * 2.0,
+            ax.text(pt[0], pt[1], s.replace("%%c", "Ø").replace("%%d", "°").replace("%%p", "±"), fontsize=h * 3.9,
                     ha=ha, va="center", color="tab:blue", zorder=zz())
+        elif kind == "rt":
+            ax.text(*d[0], d[2].replace("%%d", "°"), fontsize=d[1]*3.9, ha="center", va="center", rotation=d[3], color="tab:blue", zorder=zz())
         elif kind == "h":
             for lp in d:
                 ax.add_patch(Polygon(lp, closed=True, fc="none", ec="0.5", hatch="////", lw=0, zorder=zz()))
         elif kind == "dh":
-            p1, p2, y, ov, v = d
+            p1, p2, y, ov, v = d[:5]
             for q in (p1, p2):
                 ax.plot([q[0], q[0]], [q[1], y + (1.5 if y > q[1] else -1.5)], "0.5", lw=0.3, zorder=zz())
             ax.plot([p1[0], p2[0]], [y, y], "0.5", lw=0.3, zorder=zz())
             t = (ov.replace("<>", "%g" % round(v, 1)) if ov else "%g" % round(v, 1)).replace("%%c", "Ø")
-            ax.text((p1[0] + p2[0]) / 2, y + 0.8, t, fontsize=DIMTXT*2, ha="center", va="bottom", color="tab:blue", zorder=zz())
+            if len(d) > 5: ax.text(*d[5], t, fontsize=DIMTXT*3.9, ha="center", va="center", color="tab:blue", zorder=zz())
+            else: ax.text((p1[0] + p2[0]) / 2, y + 0.8, t, fontsize=DIMTXT*3.9, ha="center", va="bottom", color="tab:blue", zorder=zz())
         elif kind == "dv":
-            p1, p2, x, ov, v = d
+            p1, p2, x, ov, v = d[:5]
             for q in (p1, p2):
                 ax.plot([q[0], x + (1.5 if x > q[0] else -1.5)], [q[1], q[1]], "0.5", lw=0.3, zorder=zz())
             ax.plot([x, x], [p1[1], p2[1]], "0.5", lw=0.3, zorder=zz())
             t = (ov.replace("<>", "%g" % round(v, 1)) if ov else "%g" % round(v, 1)).replace("%%c", "Ø")
-            ax.text(x - 0.8, (p1[1] + p2[1]) / 2, t, fontsize=DIMTXT*2, ha="right", va="center", rotation=90, color="tab:blue", zorder=zz())
+            if len(d) > 5: ax.text(*d[5], t, fontsize=DIMTXT*3.9, ha="center", va="center", rotation=90, color="tab:blue", zorder=zz())
+            else: ax.text(x - 0.8, (p1[1] + p2[1]) / 2, t, fontsize=DIMTXT*3.9, ha="right", va="center", rotation=90, color="tab:blue", zorder=zz())
         elif kind == "ld":
             pt, p2, p3, txt, dd = d
             ax.plot([pt[0], p2[0], p3[0]], [pt[1], p2[1], p3[1]], "0.5", lw=0.4, zorder=zz())
-            ax.text(p3[0] + (0.8 if dd == 1 else -0.8), p3[1] + 0.6, txt.replace("%%c", "Ø"), fontsize=DIMTXT*1.9,
+            ax.text(p3[0] + (0.8 if dd == 1 else -0.8), p3[1] + 0.6, txt.replace("%%c", "Ø").replace("%%d", "°"), fontsize=DIMTXT*3.9,
                     ha="left" if dd == 1 else "right", va="bottom", color="tab:blue", zorder=zz())
     fig.savefig(fn, facecolor="white")

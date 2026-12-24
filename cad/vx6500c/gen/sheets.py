@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """VX6500C 부위별 한 장 도면. parts.py 가 기록한 묶음을 줄여서 한 장에 모으고, 용접 기준 그림을 새로 그린다.
 사용: python3 sheets.py ..   → vx6500c_01_src.lsp ~ (02 는 assembly3.py)"""
-import parts as P_, lib, re, math
+import parts as P_, lib, re, math, place, collections
 from parts import *
+import numpy as np
 from lib import Sheet
 lib.DIMTXT = 2.5
 MINTX = 1.9                                      # 가장 작은 글자 (출력 mm)
@@ -15,12 +16,15 @@ def tboxes(prims):
     """글자마다 (글자, 상자, 세로 여부)"""
     out = []; H = lib.DIMTXT
     for kind, lay, d in prims:
+        if kind in ("dh", "dv"): d = d[:5]
         if kind == "t":
             (x, y), h, s, j = d; w = twid(s, h); x0 = x-(0, w/2, w)[j]; out.append((s, (x0, y-h*.6, x0+w, y+h*.6), "t"))
         elif kind == "dh":
             p, q, y, ov, v = d; s = (ov or "<>").replace("<>", "%g" % round(v, 1)); w = twid(s, H); c = (p[0]+q[0])/2; out.append((s, (c-w/2, y+.5, c+w/2, y+.8+H), "n" if w > abs(p[0]-q[0])-1 else "d"))
         elif kind == "dv":
             p, q, x, ov, v = d; s = (ov or "<>").replace("<>", "%g" % round(v, 1)); w = twid(s, H); c = (p[1]+q[1])/2; out.append((s, (x-.8-H, c-w/2, x-.5, c+w/2), "n" if w > abs(p[1]-q[1])-1 else "d"))
+        elif kind == "rt":
+            (x, y), h, s, an = d; w = twid(s, h); hx, hy = abs(math.cos(rad(an)))*w/2+abs(math.sin(rad(an)))*h*.6, abs(math.sin(rad(an)))*w/2+abs(math.cos(rad(an)))*h*.6; out.append((s, (x-hx, y-hy, x+hx, y+hy), "t"))
         elif kind == "ld":
             a, p, q, s, dd = d; w = twid(s, H); x = q[0]+(.8 if dd == 1 else -.8-w); out.append((s, (x, q[1]-H*.6, x+w, q[1]+H*.6+.8), "t"))
     return out
@@ -42,7 +46,8 @@ def pbox(prims):
 SUB = {"장공 폭 40 (앞쪽 터짐)": "장공 폭 40", "#40 KEY 8 × 7 × 80 (양쪽 둥근 것) 1EA": "#40 KEY 8 × 7 × 80 1EA, 홈 8 P9* 깊이 4", "홈 폭 8 P9*, 깊이 4": "", "점선: 몸체 판, 베어링 자리": "",
        "안쪽 면 마킹 치수는 07장": "마킹 치수는 위 용접 1", "KEY #40은 09장에 있음.": "KEY #40은 이 장에 있음.", "BKT 위치 치수는 04장, 06장.": "", "경사 프레임 단면은 10장.": "",
        "TAIL 가이드, 브라켓, PULLEY(#41~#44)는 16장에 크게 그림.": "가이드, 브라켓, PULLEY(#41~#44)는 왼쪽 그림과 A-A 단면.",
-       "긴 쪽이 경사 쪽. 축이 55 움직이고 앞(HEAD 끝)에서 끼움.": "긴 쪽이 경사 쪽", "카바를 떼고 축을 앞뒤로 조절. 경사 쪽은 HEAD 끝에서 139까지만.": "축은 HEAD 끝에서 139까지만 안쪽으로"}
+       "롤러 바깥지름": "롤러 지름", "이뿌리원 지름": "이뿌리 지름", "긴 쪽이 경사 쪽. 축이 55 움직이고 앞(HEAD 끝)에서 끼움.": "긴 쪽이 경사 쪽", "카바를 떼고 축을 앞뒤로 조절. 경사 쪽은 HEAD 끝에서 139까지만.": "축은 HEAD 끝에서 139까지만 안쪽으로"}
+def n0_(old, now): return .3 < now-old < 12
 class One(Page):
     """묶음을 줄여(f) 칸에 맞춰 놓는 장"""
     f = 1.0; bx = (0, 0)
@@ -56,12 +61,58 @@ class One(Page):
         if s.f != 1:
             h = max(MINTX, h*min(max(s.f, .8), 1)) if h < 3 else h*min(max(s.f, .8), 1)
             t = re.sub(r"\(1:([\d.]+)\)", lambda m: "(1:%g)" % round(float(m[1])/s.f, 2), t)
-        Sheet.TX(s, s.q(p), h, num(t), j, bold)
-    def DIMH(s, a, b, y, ov=None): Sheet.DIMH(s, s.q(a), s.q(b), s.q((0, y))[1], ov)
-    def DIMV(s, a, b, x, ov=None): Sheet.DIMV(s, s.q(a), s.q(b), s.q((x, 0))[0], ov)
-    def DIMA(s, a, b, off, ov=None): off_ = off*s.f; Page.DIMA(s, a, b, off_, ov)
-    def LDR(s, p, ang, ln, d, t): Sheet.LDR(s, s.q(p), ang, ln*s.f, d, num(SUB.get(t, t)))
-    def BAL(s, pt, ang, ln, n): Page.BAL(s, pt, ang, ln, n)
+        Sheet.TX(s, s.q(p), h, num(t), j, bold); (x, y), h, t, j = s.prims[-1][2]
+        s.lab("t", t, (x+(1, 0, -1)[j]*twid(t, h)/2, y), 0, h)
+    cell = None; hold = False
+    def lab(s, kind, text, c, a, h, span=0):
+        """글자 자리 기록 (나중에 겹치면 옮긴다)"""
+        if not hasattr(s, "labs"): s.labs = []
+        s.labs.append(place.Label(kind, text, c, a, twid(text, h), h, s.cell, s.cell is None or s.hold, (len(s.prims)-1, len(s.out)-1), span))
+    lev = {}
+    def levels(s, name, gap=4.7):
+        """줄인 그림에서 너무 붙는 치수선 줄을 바깥으로 벌린다"""
+        s.lev = {}
+        for g in ("DIMH", "DIMV"):
+            i = 0 if g == "DIMH" else 1; rows = {}
+            for f_, a, kw in REC.B[name]:
+                if f_ != g: continue
+                p, q, y = a[:3]; o = sorted((p[1-i], q[1-i])); side = 1 if y > (o[0]+o[1])/2 else -1; near = o[1] if side > 0 else o[0]
+                rows.setdefault((side, round(y, 2)), []).append((min(p[i], q[i])*s.f, max(p[i], q[i])*s.f, near*s.f))
+            for side in (1, -1):
+                got = []
+                for y in sorted((y for sd, y in rows if sd == side), key=lambda v: v*side):
+                    n = y*s.f*side; sp = rows[(side, y)]; e = max(a[2]*side for a in sp)
+                    if .5 < n-e < 4.4 and lib.DIMTXT < 3: n = e+4.4
+                    for old, new, sq in got:
+                        if n0_(old, y*s.f*side) and any(a[0] < b[1]-.5 and b[0] < a[1]-.5 for a in sp for b in sq): n = max(n, new+gap)
+                    got.append((y*s.f*side, n, sp)); s.lev[(g, side, y)] = n*side/s.f
+    def lv(s, g, a, b, y):
+        i = 1 if g == "DIMH" else 0; return s.lev.get((g, 1 if y > (a[i]+b[i])/2 else -1, round(y, 2)), y)
+    def DIMH(s, a, b, y, ov=None):
+        y = s.lv("DIMH", a, b, y); Sheet.DIMH(s, s.q(a), s.q(b), s.q((0, y))[1], ov); p, q, y, ov, v = s.prims[-1][2]; H = lib.DIMTXT
+        s.lab("d", (ov or "<>").replace("<>", "%g" % round(v, 1)), ((p[0]+q[0])/2, y+.8+H/2), 0, H, abs(p[0]-q[0]))
+    def DIMV(s, a, b, x, ov=None):
+        x = s.lv("DIMV", a, b, x); Sheet.DIMV(s, s.q(a), s.q(b), s.q((x, 0))[0], ov); p, q, x, ov, v = s.prims[-1][2]; H = lib.DIMTXT
+        s.lab("d", (ov or "<>").replace("<>", "%g" % round(v, 1)), (x-.8-H/2, (p[1]+q[1])/2), 90, H, abs(p[1]-q[1]))
+    def DIMA(s, a, b, off, ov=None):
+        Page.DIMA(s, a, b, off*s.f, ov); t = s.prims[-1][2][2]; q1, q2 = s.prims[-2][2]; H = lib.DIMTXT
+        an = math.degrees(math.atan2(q2[1]-q1[1], q2[0]-q1[0])); an = an-180 if an > 90.01 else an+180 if an <= -89.99 else an
+        c = ((q1[0]+q2[0])/2-math.sin(rad(an))*(.8+H/2), (q1[1]+q2[1])/2+math.cos(rad(an))*(.8+H/2))
+        s.prims[-1] = ("rt", "문자", (c, H, t, an)); s.lab("d", t, c, an, H, math.dist(q1, q2))
+    def LDR(s, p, ang, ln, d, t):
+        Sheet.LDR(s, s.q(p), ang, ln*s.f, d, num(SUB.get(t, t))); p1, p2, p3, t, d = s.prims[-1][2]; H = lib.DIMTXT
+        s.lab("l", t, (p3[0]+(1 if d == 1 else -1)*(.8+twid(t, H)/2), p3[1]+.6+H/2), 0, H)
+    def BAL(s, pt, ang, ln, n): s.hold = True; Page.BAL(s, pt, ang, ln, n); s.hold = False
+    def moved(s, b):
+        """옮긴 글자를 미리보기와 LISP 에 반영"""
+        i, j = b.ref; c = b.c+b.off; k_, l_, d = s.prims[i]
+        if b.kind == "t": p = (c[0]+(-b.w/2, 0, b.w/2)[d[3]], c[1]); s.prims[i] = (k_, l_, (p,)+d[1:]); s.out[j] = re.sub(r"'\([-\d. ]+\)", s.p(p), s.out[j], count=1)
+        elif b.kind == "l":
+            if not hasattr(b, "org"): b.org = d
+            p1, p2, p3, t, dd = b.org; p2, p3 = [(q[0]+b.off[0], q[1]+b.off[1]) for q in (p2, p3)]; s.prims[i] = (k_, l_, (p1, p2, p3, t, dd)); s.out[j] = '(LDR %s %s %s "%s")' % (s.p(p1), s.p(p2), s.p(p3), t)
+        else: 
+            s.prims[i] = (k_, l_, (tuple(c),)+d[1:]) if k_ == "rt" else (k_, l_, d[:5]+(tuple(c),))
+            s.out[j] = s.out[j].split(" (DTE")[0]+" (DTE %s)" % s.p(c)
     def VT(s, x, y, t, w=42, h=4.5): s.LY("TEXT"); s.TX((x, y), h, t, 0); s.LY("THIN"); s.L((x, y-3.4/s.f), (x+w, y-3.4/s.f))
     def body(s, name):
         s.lfac = None
@@ -70,33 +121,41 @@ class One(Page):
     def fit(s, name, x1, y1, x2, y2, k=None, k0=None, frame=True, at=(0, 0), hd=None):
         """묶음을 칸에 넣는다. k: 원하는 척도 (없으면 들어가는 가장 큰 척도), at: 가운데에서 옮기는 양"""
         USED.add(name); H = next((a for g, a, kw in REC.B[name] if g == "HEADER"), None)
-        k0 = k0 or (H[3] if H and len(H) > 3 and H[3] else None) or (float(re.search(r"\(1:([\d.]+)", H[1])[1]) if H else None)
-        top = 10.0 if H and frame else 1.0
+        cur, cnt = None, collections.Counter()
+        for g, a, kw in REC.B[name]:
+            if g == "LFAC": cur = a[0]
+            elif g[:3] == "DIM": cnt[cur] += 1
+        k0 = k0 or (max(cnt, key=lambda q: (cnt[q], q)) if cnt else None) or (H[3] if H and len(H) > 3 else None) or (float(re.search(r"\(1:([\d.]+)", H[1])[1]) if H else None)
+        top = 10.0 if H and frame else 1.0; sp2 = []
+        if H and frame and H[0]:
+            sp_ = re.sub(r"[ ,]*\(?1:[\d.]+\)?", "", H[2]); sp2 = [sp_]
+            if twid(sp_+" (1:1.25)", 2.0) > x2-x1-12:
+                m = [i for i, c in enumerate(sp_) if c in "/(,"]; i = min(m, key=lambda q: abs(twid(sp_[:q], 2)-twid(sp_[q:], 2))) if m else len(sp_); sp2 = [sp_[:i].strip(), sp_[i:].strip(" /,")]
+                if not sp_[:i].count("(") == sp_[:i].count(")"): sp2 = [sp_[:i].strip(), sp_[i:].strip(" /,").replace(")", "")]
+                sp2 = [q for q in sp2 if q]; top += 3.0*(len(sp2)-1)
         for kk in ([k] if k else NICE):
-            T_ = One(); T_.k = s.k; T_.lfac = None; T_.f = k0/kk; T_.bx = (0, 0); T_.body(name); b = pbox(T_.prims)
+            T_ = One(); T_.k = s.k; T_.lfac = None; T_.f = k0/kk; T_.bx = (0, 0); T_.levels(name); T_.body(name); b = pbox(T_.prims)
             if b[2]-b[0] <= x2-x1-2 and b[3]-b[1] <= y2-y1-top-3: break
         else: print("  넘침 %s 1:%g: 그림 %.0f x %.0f, 칸 %.0f x %.0f" % (name, kk, b[2]-b[0], b[3]-b[1], x2-x1-2, y2-y1-top-3))
         if k and (b[2]-b[0] > x2-x1-2 or b[3]-b[1] > y2-y1-top-3): print("  넘침 %s 1:%g: 그림 %.0f x %.0f, 칸 %.0f x %.0f" % (name, kk, b[2]-b[0], b[3]-b[1], x2-x1-2, y2-y1-top-3))
         s.f, s.bx = k0/kk, (0, 0); s.dx = (x1+x2-b[0]-b[2])/2+at[0]; s.dy = (y1+1.5+y2-top-b[1]-b[3])/2+at[1]
-        n0 = len(s.prims); s.body(name); inner = s.prims[n0:]; s.f = 1.0; s.dx = s.dy = 0.0
+        s.cell = (x1, y1, x2, y2-(top if frame else 0)); s.levels(name); s.body(name); s.lev = {}; s.cell = None; s.f = 1.0; s.dx = s.dy = 0.0
         s.scales = getattr(s, "scales", []) + [(name, kk)]
         if frame: s.LY("THIN"); Sheet.RECT(s, x1, y1, x2, y2)
         if H and frame:
             no, nm, sp = H[:3]
             if no:
                 s.LY("THIN"); s.CIR((x1+5.5, y2-5.3), 3.6); s.LY("TEXT"); n_ = str(NUM[no]); s.TX((x1+5.5, y2-5.3), 2.3 if len(n_) < 4 else 1.9, n_, 1)
-                sp = re.sub(r"[ ,]*\(?1:[\d.]+\)?", "", sp); s.TX((x1+10.5, y2-3.7), 2.7, nm, 0); s.TX((x1+10.5, y2-7.9), 2.0, "%s (1:%g)" % (sp, kk), 0)
-            else: s.TX((x1+3, y2-4.2), 3.0, re.sub(r"1:[\d.]+", "1:%g" % kk, nm), 0)
+                s.TX((x1+10.5, y2-3.7), min(2.7, 2.7*(x2-x1-12)/twid(nm, 2.7)), nm, 0)
+                for i, t in enumerate(sp2): s.TX((x1+10.5, y2-7.9-3*i), min(2.0, 2.0*(x2-x1-11.5)/twid(t+" (1:1.25)", 2.0)), t+(" (1:%g)" % kk if i == len(sp2)-1 else ""), 0)
+            else: nm = re.sub(r"1:[\d.]+", "1:%g" % kk, nm); s.TX((x1+3, y2-4.2), min(3.0, 3.0*(x2-x1-5)/twid(nm, 3.0)), nm, 0)
     def check(s, tag):
-        """글자끼리 겹침, 치수선보다 긴 치수 글자, 테두리 밖 글자"""
-        B = tboxes(s.prims); bad = []
-        for i, (t, a, z) in enumerate(B):
-            if z == "n": bad.append("좁은 치수 %s (%.0f, %.0f)" % (t, a[0], a[1]))
-            if a[0] < 11 or a[2] > 409 or a[1] < 10.5 or a[3] > 286: bad.append("테두리 밖 %s (%.0f~%.0f, %.0f)" % (t, a[0], a[2], a[1]))
-            for u, b, y in B[i+1:]:
-                if min(a[2], b[2])-max(a[0], b[0]) > .4 and min(a[3], b[3])-max(a[1], b[1]) > .4: bad.append("겹침 [%s] [%s] (%.0f, %.0f)" % (t, u, max(a[0], b[0]), max(a[1], b[1])))
-        hs = [d[1] for k_, l_, d in s.prims if k_ == "t"]
-        print("== %s: 글자 %d, 가장 작은 글자 %.1f" % (tag, len(B), min(hs))); [print("  ", q) for q in bad]
+        """겹치는 글자를 옮기고, 남은 것을 알린다"""
+        place.solve(s.labs, s.prims, s.moved)
+        n = sum(1 for b in s.labs if np.hypot(*b.off) > 0); hs = [b.h for b in s.labs]
+        print("== %s: 글자 %d, 옮긴 것 %d, 가장 작은 글자 %.1f" % (tag, len(s.labs), n, min(hs)))
+        for b in s.labs:
+            if b.cost >= 6 and not (b.fixed and b.cell is None): print("   %s %s (%.0f, %.0f) 점수 %.1f" % (b.kind, b.text, b.c[0]+b.off[0], b.c[1]+b.off[1], b.cost))
 S = REC
 
 # ================= 헤드 용접 기준 그림 =================
@@ -127,8 +186,8 @@ A.poly([(XE-BE0, HH), (XE-BE0, HH+80), (XE-BE1, HH+80), (XE-BE1, HH)])
 S.CENTERX(A(XS, YS), 5); A.line((XS, YS-PIN-28), (XS, YS-PIN+12), "CENTER")
 yt = A(0, HH+80)[1]; yb = A(0, YS-PIN-20)[1]; xr = A(XE, 0)[0]
 A.dh((XE-BE0, HH+80), (XE, HH+NK), yt+5); A.dh((XE-BE1, HH+80), (XE-BE0, HH+80), yt+5)
-A.dh((XS+TW/2, YS-PIN-20), (XE, 0), yb-5); A.dh((XS-TW/2, YS-PIN-20), (XS+TW/2, YS-PIN-20), yb-5)
-A.dh((XS-BX[0], YS-BH/2), (XE, 0), yb-11); A.dh((XS-BX[1], YS-BH/2), (XS-BX[0], YS-BH/2), yb-11); A.dh((XS, YS-PIN), (XE, 0), yb-17)
+A.dh((XS+TW/2, YS-PIN-20), (XE, 0), yb-7); A.dh((XS-TW/2, YS-PIN-20), (XS+TW/2, YS-PIN-20), yb-7)
+A.dh((XS-BX[0], YS-BH/2), (XE, 0), yb-14); A.dh((XS-BX[1], YS-BH/2), (XS-BX[0], YS-BH/2), yb-14); A.dh((XS, YS-PIN), (XE, 0), yb-21)
 A.dv((XE, 0), (XS, YS), xr+7); A.dv((XS, YS), (XE, HH), xr+7); A.dv((XE, HH), (XE-BE0, HH+80), xr+7); A.dv((XS+TW/2, YS-TY), (XS, YS), xr+13); A.dv((XS, YS-PIN), (XS, YS), xr+19); A.dv((XE, 0), (XE, HH), xr+25)
 ldt(A, (XS-BX[1]+8, YS+20), A(40, 215), 0, "#34 베어링 BKT"); ldt(A, (XS-TW/2+4, YS-PIN-10), A(20, -32), 0, "#35 모터 BKT"); ldt(A, (XE-BE1+20, HH+50), A(20, 250), 0, "#24 전기박스 BKT")
 
@@ -187,6 +246,8 @@ def base(n, kk, title, sub):
     s = P_.S; lib.SC = kk; q = One(); q.k = kk; q.lfac = None
     q.e(lisp_header("VX6500C sheet %02d" % n).replace("*SC* 15)", "*SC* %d)" % kk).replace("OT_1-15", "OT_1-%d" % kk))
     q.e('(defun DIMAO (p1 p2 pm ov) (command "_.DIMALIGNED" (S2 p1) (S2 p2) "_T" ov (S2 pm)))')
+    q.e('(setvar "DIMTIX" 1) (setvar "DIMSOXD" 0) (setvar "DIMTMOVE" 2) (setvar "DIMTFILL" 1)')
+    q.e('(defun DTE (p) (command "_.DIMTEDIT" (entlast) (S2 p)))')
     q.LY("TEXT"); q.TX((16, 281.5), 4.6, "VX6500C " + title, 0, True); q.TX((16+twid("VX6500C "+title, 4.6)*1.02+8, 281), 2.4, sub, 0); return q
 def ztab(q, zone, x, yt, ws=(9, 36, 26, 15), rh=3.9, h=2.0, cols=1, rows=None):
     i = [r[1] for r in P_.allr].index("[ %s ]" % zone); j = next((t for t in range(i+1, len(P_.allr)) if P_.allr[t][0] == ""), len(P_.allr))
@@ -200,15 +261,15 @@ def more(q, rows, x=16, y=20.5, dy=3.8):
     """부품표 밑 여백에 쓰는 설명"""
     q.LY("TEXT")
     for i, t in enumerate(rows): q.TX((x, y-i*dy), 2.1, t, 0)
-def done(q, n, title, kk, mat="SS400"): q.check("%02d %s" % (n, title)); finish(q, n, title, kk, mat)
+def done(q, n, title, kk, mat="SS400"): q.check("%02d %s" % (n, title)); q.e('(if (setq ssd (ssget "_X" (list (cons 0 "DIMENSION")))) (command "_.DRAWORDER" ssd "" "_F"))'); finish(q, n, title, kk, mat)
 
 def row(q, y0, y1, *cells):
     for c in cells: q.fit(c[0], c[1], y0, c[2], y1, **(c[3] if len(c) > 3 else {}))
 def head1(n=4):
     q = base(n, 4, "헤드-1 용접", "모형 1:1, A3 출력 1:4 / 위는 용접 자리, 아래는 낱개 부품 (절곡 후 바깥 치수). 이 한 장으로 헤드 몸체를 제작")
-    row(q, 164, 277, ("hweld", 14, 196), ("hweldo", 198, 312), ("hweldf", 314, 406))
-    row(q, 108, 163, ("c3", 14, 126), ("c4", 128, 236), ("c6", 238, 300), ("c5", 302, 356), ("c26", 358, 406))
-    row(q, 54, 107, ("c32A", 14, 86), ("c32B", 88, 146), ("c32C", 148, 232), ("c34", 234, 298), ("c35", 300, 344), ("c24s", 346, 406))
+    row(q, 181, 277, ("hweld", 14, 190), ("hweldo", 192, 314), ("hweldf", 316, 406))
+    row(q, 117.5, 180, ("c3", 14, 126), ("c4", 128, 236), ("c6", 238, 300), ("c5", 302, 356), ("c26", 358, 406))
+    row(q, 54, 116.5, ("c32A", 14, 86), ("c32B", 88, 146), ("c32C", 148, 232), ("c34", 234, 298), ("c35", 300, 344), ("c24s", 346, 406))
     rows = [r for r in P_.allr[1:17] if r[0] not in ("#36", "#37", "#38", "#39", "#40")]
     ztab(q, "헤드", 14, 52, cols=2, rows=rows+[("#15", "연결 BAR", "FB38 × 6t", "1")])
     note(q, ["치수는 HEAD 끝과 바닥에서 잰 값.", "레일은 #3 안쪽 레이저 마킹선에 맞춰 용접.", "좌우 판의 레일 자리는 서로 대칭.", "축은 HEAD 끝에서 %d까지만 안쪽으로 밀 것." % DLIM, "축, 스프라켓, 카바는 05장. * 표시는 가정값."], 190, 50)
@@ -216,8 +277,8 @@ def head1(n=4):
     done(q, n, "헤드-1 용접", 4)
 def head2(n=5):
     q = base(n, 4, "헤드-2 구동부 조립", "모형 1:1, A3 출력 1:4 / 헤드 몸체에 볼트로 붙는 부품과 축, 스프라켓")
-    row(q, 178, 277, ("drv1", 14, 132, {"k0": 4}), ("drv2", 134, 244), ("drv3", 246, 406))
-    row(q, 122, 177, ("c38", 14, 286), ("drvbuy", 300, 400, {"k0": 4, "frame": False}))
+    row(q, 188, 277, ("drv1", 14, 132, {"k0": 4}), ("drv2", 134, 244), ("drv3", 246, 406))
+    row(q, 122, 187, ("c38", 14, 286), ("drvbuy", 300, 400, {"k0": 4, "frame": False}))
     row(q, 54, 121, ("c39", 14, 190), ("c36", 192, 340), ("c37", 342, 406))
     ztab(q, "헤드", 14, 52, rows=[r for r in P_.allr[1:17] if r[0] in ("#36", "#37", "#38", "#39", "#40")])
     note(q, ["베어링 장공 가운데를 베어링 센터(1100)에 맞춤.", "스프라켓은 두 개의 이를 똑같이 맞춰 용접. 드릴 자국은 키 홈에서 90%%d.", "S45C는 용접 전에 예열. 베어링은 멈춤 나사로 고정.", "카바는 몸체 M8 용접 볼트에, PC판은 카바에 M5로 조립.", "체인 RF2060R A2, 약 %d링크 × 2열*. 축 그림의 점선은 몸체와 베어링 자리." % LINKS, "* 표시는 가정값."], 106, 50)
@@ -232,17 +293,17 @@ def slope(n=6):
     done(q, n, "경사 용접, 덮개", 5)
 def bend(n=7):
     q = base(n, 2, "하곡 용접", "모형 1:1, A3 출력 1:2 / 위는 용접 자리, 아래는 낱개 부품")
-    row(q, 168, 277, ("hgjoin", 14, 136), ("c7", 138, 290), ("usec", 292, 406))
-    row(q, 111, 167, ("c31A", 14, 111), ("c31B", 113, 209), ("c31C", 211, 307), ("c31D", 309, 406))
-    row(q, 54, 110, ("c8", 14, 104), ("c9", 106, 182), ("c10", 184, 278), ("c18", 280, 406))
+    row(q, 173, 277, ("hgjoin", 14, 136), ("c7", 138, 290), ("usec", 292, 406))
+    row(q, 110, 172, ("c31A", 14, 111), ("c31B", 113, 209), ("c31C", 211, 307), ("c31D", 309, 406))
+    row(q, 54, 109, ("c8", 14, 104), ("c9", 106, 182), ("c10", 184, 278), ("c18", 280, 406))
     ztab(q, "하곡", 14, 52, cols=2)
     note(q, ["레일은 #7 안쪽 마킹선에 맞춰 용접, 양 끝 1씩 짧음.", "이음은 체인 닿는 면을 갈아 단차 없게.", "스커트 높이는 직선 쪽 50, 경사 쪽 40.", "#7은 좌우 같음. 마킹한 면이 안쪽.", "롤 벤딩 R은 안쪽 기준."], 190, 50)
     more(q, ["그림 왼쪽이 직선 쪽, 오른쪽 위가 경사 쪽."], y=18)
     done(q, n, "하곡 용접", 2)
 def straight(n=8):
     q = base(n, 8, "직선 용접, 스커트", "모형 1:1, A3 출력 1:8 / 위는 용접 자리, 아래는 낱개 부품 (절곡 후 바깥 치수)")
-    row(q, 218, 277, ("c1", 14, 406)); row(q, 147, 217, ("wstr", 14, 146), ("c28s", 148, 212), ("c29s", 214, 290), ("c33", 292, 406))
-    row(q, 118.5, 146, ("c16", 14, 406)); row(q, 90, 117.5, ("c17", 14, 406)); row(q, 54, 89, ("c14", 14, 150), ("c15", 152, 276), ("c27", 278, 406))
+    row(q, 218, 277, ("c1", 14, 406)); row(q, 150, 217, ("wstr", 14, 146), ("c28s", 148, 212), ("c29s", 214, 290), ("c33", 292, 406))
+    row(q, 119, 149, ("c16", 14, 406)); row(q, 88, 118, ("c17", 14, 406)); row(q, 54, 87, ("c14", 14, 150), ("c15", 152, 276), ("c27", 278, 406))
     ztab(q, "직선", 14, 52, cols=2)
     note(q, ["직선 프레임 길이 2300은 꼭 지킬 것.", "레일은 안쪽 벽 마킹선에 맞춰 용접 (접기 전에 마킹).", "#33은 #15 위에 올려 용접 (TAIL 쪽 3곳).", "스커트 막음판 #18은 하곡 부품 (자리 참고)." if 0 else "볼트 구멍은 현장 가공. * 표시는 가정값."], 190, 50)
     more(q, ["#28은 바닥판 위에, #29는 #15 위에 놓고 벽에 용접. #29 위 끝은 몸체 윗날개에 붙임. 레일 틈 23.7은 중요 치수.", "체인 RF2060R A2 기준: 날개와 레일 끝 틈 1.45, 핀 끝과 레일 틈 7.3."], y=18)
