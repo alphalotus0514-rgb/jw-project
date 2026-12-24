@@ -8,7 +8,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R24_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R25_"
 DATE = "2026-12-24"
 rad = math.radians
 
@@ -89,8 +89,9 @@ TC = [(LT, h)] + arc((0, RT), RT-h, 270, 90, 30) + [(9.7, 2*RT-h), (32.47, RT+56
 CV1, CV3 = XE-KU[0], KB[0]
 CV2 = math.dist(KU, nu(D+NK)) + LS + math.dist(KC, KB)
 CW = W - 2*(T+FL) + 2*LIP
+BE0, BE1 = 50.0, 330.0                     # 전기박스 BKT 앞뒤 끝 (헤드 끝에서, 사용자 확정 50). 윗면이 평평한 330 안
 CVE = 15.0; CVP = (CV2-2*CVE)/5            # 덮개 구멍: 꺾임·끝에서 15, 경사 간격 (참고도면 방식)
-CVH = [(x, 10) for x in [CVE, CV3-CVE] + [CV3+CVE+i*CVP for i in range(6)] + [CV3+CV2+x for x in (CVE, CV1-370, CV1-70, CV1-CVE)]]   # 하곡 쪽 끝에서. 전기박스 BKT(헤드 끝 80~360) 밑은 피함
+CVH = [(x, 10) for x in [CVE, CV3-CVE] + [CV3+CVE+i*CVP for i in range(6)] + [CV3+CV2+x for x in (CVE, CV1-BE1-15, CV1-CVE)]]   # 하곡 쪽 끝에서. 전기박스 BKT 밑은 피함
 # ----- 레일 단면 (x: 안쪽 벽에서, y: 바닥에서). 수정도면 경사 프레임 단면 그대로 -----
 r1, r2, r3, RW, RWB = 18.3, 63.8, 87.53, 32.0, 29.0
 RA = [(RW-1.6, T), (RW-1.6, r1-1.6), (1.6, r1-1.6), (1.6, r1+22)]        # 아래 레일
@@ -219,7 +220,7 @@ def wrap(l, n=900):
 SHEETS = []
 def finish(S, n, title, k, mat="SS400"):
     title_block(S, title, "VX6500C 칩 컨베이어", mat, "1 SET", "미확정", "미산출", "1:%d" % k, DATE)
-    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R24-%02d" % n)
+    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R25-%02d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_%02d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -280,9 +281,9 @@ for a, b in zip(hx[1:-1], hx[2:-1]): A.dh((a, q2[1]), (b, q2[1]), 184.5)
 sl = lambda t: (q1[0]+t*U[0], q1[1]+t*U[1])
 A.dh((CVE, 0), (CV3-CVE, 0), 58); A.da(sl(CVE), sl(CVE+CVP), 9); A.da(sl(CVE+CVP), sl(CVE+5*CVP), 9, "4 × %.1f = %.1f" % (CVP, 4*CVP))
 B = V(S, 340, 92, k); B.poly([(0, 0), (240, 0), (240, CW), (0, CW)], False); B.line((-20, CW/2), (255, CW/2), "CENTER"); S.LY("OUTLINE")
-for x in (240-CVE, 240-70):
+for x in (240-CVE,):
     for y in (10, CW-10): S.CIR(B(x, y), 3/k); S.CENTERX(B(x, y), 1.6)
-B.dv((240, 0), (240, CW), 384); B.dv((240, CW-10), (240, CW), 377); B.dh((240-CVE, 0), (240, 0), 81); B.dh((240-70, 0), (240-CVE, 0), 81)
+B.dv((240, 0), (240, CW), 384); B.dv((240, CW-10), (240, CW), 377); B.dh((240-CVE, 0), (240, 0), 81)
 S.LY("TEXT"); S.TX((340, 128), 2.4, "덮개 HEAD 쪽 끝 (위에서 본 모양)", 0); S.TX((340, 76.5), 2.2, "구멍은 옆에서 10, 끝과 꺾인 곳에서 15.", 0); S.TX((340, 72), 2.2, "몸체 윗날개는 덮개를 대고", 0); S.TX((340, 68), 2.2, "같이 뚫어 M5 볼트로 조립.", 0)
 DW, DH = W+4.4, 205.0                            # 앞 문 폭, 높이 (헤드 위 목까지 덮음)
 DOOR = [(0, 0), (DW, 0), (DW, DH-NK), (DW/2+CW/2, DH), (DW/2-CW/2, DH), (0, DH-NK)]
@@ -477,7 +478,7 @@ A.poly([(gx+x, 310+y) for x, y in LEG]); A.line((gx+3.2, 312), (gx+3.2, 795), "H
 u = gx+25; A.rect(u-25, 204, u+25, 210); A.rect(u-12, 128, u+12, 204); A.rect(u-18, 170, u+18, 204); A.rect(u-35, 118, u+35, 128)
 S.LY("OUTLINE"); S.CIR(A(u+10, 50), 50/k); S.CIR(A(u+10, 50), 12/k); A.poly([(u-22, 118), (u+2, 42), (u+18, 42), (u+30, 118)], False)
 # 전기박스 BKT, 전기박스
-put([(XE-80, HH), (XE-80, HH+80), (XE-360, HH+80), (XE-360, HH)], "H"); put([(XE-80, HH+80), (XE-80, HH+200), (XE-360, HH+200), (XE-360, HH+80)], "H", True, "PHANTOM")
+put([(XE-BE0, HH), (XE-BE0, HH+80), (XE-BE1, HH+80), (XE-BE1, HH)], "H"); put([(XE-BE0, HH+80), (XE-BE0, HH+200), (XE-BE1, HH+200), (XE-BE1, HH+80)], "H", True, "PHANTOM")
 put([(XE, HH+NK+T), (XE+T, HH+NK+T), (XE+T, HH+NK+T-DH), (XE, HH+NK+T-DH)], "H"); put([(0, D+15), (-TOT, D+15), (-TOT, D+115), (0, D+115)], lay="PHANTOM")
 def bal(p, at, ang, ln, n): S.BAL(A(*M(p, at)), ang, ln, n)
 bal((-1100, 48), "B", 70, 22, 1); bal((o[0]+nu(48, 420)[0], o[1]+nu(48, 420)[1]), "B", 0, 40, 2); bal((XE-60, 40), "H", -100, 16, 3)
@@ -489,11 +490,11 @@ A.dv((OX-top[0]-XE, 0), M((XS, YS), "H"), 18)
 A.dh(M((0, 0)), M((-TOT, 0)), 133); A.dh(M((0, 0)), M((-LF, 0)), 140); A.dv(M((-TOT, 0)), (OX+TOT, 0), A(OX+TOT+120, 0)[0], "(<>)")
 A.da(M((top[0]+nu(D+NK)[0], top[1]+nu(D+NK)[1])), M((o[0]+nu(D+NK)[0], o[1]+nu(D+NK)[1])), 8)
 assert abs(math.hypot(g[0]-top[0], g[1]-top[1])-240) < .01 and abs(M(g)[1]-800) < .01
-A.da(M(g), M(top), 8); A.dv((gx, 0), (gx, 800), A(gx, 0)[0]-13); A.dh(M((XE, HH+80), "H"), M((XE-80, HH+80), "H"), 268); A.dh(M((XE-80, HH+80), "H"), M((XE-360, HH+80), "H"), 268)
+A.da(M(g), M(top), 8); A.dv((gx, 0), (gx, 800), A(gx, 0)[0]-13); A.dh(M((XE, HH+80), "H"), M((XE-BE0, HH+80), "H"), 268); A.dh(M((XE-BE0, HH+80), "H"), M((XE-BE1, HH+80), "H"), 268)
 A.dv(M((-1300, D)), M((-1300, D+SH_)), A(OX+1300, 0)[0])
 bal((-900, D+30), "B", 60, 14, 16); bal((-1, D+42), "B", 40, 30, 18); bal((1, D+40), "T", 58, 18, 19)
 S.BAL(A(gx+60, 560), -168, 24, 20); S.BAL(A(gx+3, 290), 168, 18, 21); S.BAL(A(gx+25, 235), 180, 30, 22); S.BAL(A(gx+3, 207), 188, 17, 23); bal((-130, 32), "B", -60, 7, 14); bal((T, D+SH_+20), "T", 98, 14, 25); bal((XE-100, HH+62), "H", 170, 12, 24); bal((XE+T, 30), "H", 190, 5, 26); bal((-1700, D+100), "B", 60, 11, 27)
-S.LY("TEXT"); S.TX((A(*M((XE-220, HH+140), "H"))), 1.7, "전기박스 (재사용)", 1)
+S.LY("TEXT"); S.TX((A(*M((XE-(BE0+BE1)/2, HH+140), "H"))), 1.7, "전기박스 (재사용)", 1)
 # ----- 레일 단면 1:2 -----
 S.VT(16, 122, "프레임 단면과 레일 높이 (1:2.5, 2060 체인)*", 90, 3.4)
 B = V(S, 76, 42, 2.5)
@@ -833,7 +834,7 @@ hp = [(x-top[0], y-top[1]) for x, y in CP]; ii = [i for i, (x, y) in enumerate(h
 A.poly([sq(PL1, -165)] + [hp[i] for i in ii] + [sq(PU1, -165)], False, "CENTER")
 A.poly([(XE, HH+NK+T), (XE+T, HH+NK+T), (XE+T, HH+NK+T-DH), (XE, HH+NK+T-DH)])
 A.poly([sq(D+NK, -170), KU, (XE, HH+NK), (XE, HH+NK+T), (KU[0]-1.3, HH+NK+T), sq(D+NK+T, -170)], False)
-for x in (CV1-CVE, CV1-70, CV1-370, CVE): A.line((KU[0]+x, HH+NK-12), (KU[0]+x, HH+NK+14), "CENTER")
+for x in (CV1-CVE, CV1-BE1-15, CVE): A.line((KU[0]+x, HH+NK-12), (KU[0]+x, HH+NK+14), "CENTER")
 A.dh((XS, YS), (XE, 0), 164); A.dv((XE, 0), (XS, YS), 26); A.dv((XE, HH), (XE, HH+NK), 26)
 def lab(p, a_, l_, d, t): A.ld(p, a_, l_, d, t)
 ldt(A, (XS+PCR*.5, YS-PCR*.86), (32, 149), 1, "#39 스프라켓 8T"); ldt(A, arc(CH, HRL["A"][0]+3, 138, 138, 1)[0], (129, 167), 0, "#32A 레일 A"); lab(arc(CH, e0+r2, 125, 125, 1)[0], 20, 34, 1, "#32B 레일 B"); lab(arc(CH, e0+r3+3.2, 110, 110, 1)[0], 38, 30, 1, "#32C 레일 C"); ldt(A, (BP[1][0]+100, 12.5), (92, 152), 1, "#4 BOTTOM"); A.dh(BPO[2], (XE, 0), 157); lab((XE+T, 165), 120, 34, 1, "#26 앞 문"); lab((XE-40, HH+NK+T), 100, 10, 1, "#13 덮개, M5 볼트")
@@ -940,9 +941,9 @@ k = 4; view(S, "ebpos", 14, 143, 268, 271, "전기박스 BKT 위치 (1:4)", 46)
 A = VM(S, 142, 168, k)                            # 정면도와 같은 방향: 왼쪽 = 헤드 끝
 A.poly(HEAD); A.poly([(CH[0], HTP), (XE, HTP), (XE, HH+NK), (CH[0], HH+NK)]); A.poly(SKU); A.poly([(XE, HH+NK+T), (XE+T, HH+NK+T), (XE+T, HH+NK+T-DH), (XE, HH+NK+T-DH)])
 A.poly([(XE, HH+NK), KU, (KU[0]-1.3, HH+NK+T), (XE, HH+NK+T)]); S.CENTERX(A(XS, YS), 4)
-A.poly([(XE-80, HH), (XE-80, HH+80), (XE-360, HH+80), (XE-360, HH)]); A.poly([(XE-80, HH+80), (XE-80, HH+110), (XE-360, HH+110), (XE-360, HH+80)], False, "PHANTOM")
-A.dh((XE, HH+NK+T), (XE-80, HH+80), 246); A.dh((XE-80, HH+80), (XE-360, HH+80), 246); A.dv((XE, HH), (XE-80, HH+80), 25); A.dv((XE, YS), (XE, HH), 25)
-A.ld((XE-340, HH+60), 30, 26, 1, "#24 전기박스 BKT"); S.LY("TEXT"); S.TX((A(XE-220, HH+95)), 2.2, "전기박스 (재사용)", 1)
+A.poly([(XE-BE0, HH), (XE-BE0, HH+80), (XE-BE1, HH+80), (XE-BE1, HH)]); A.poly([(XE-BE0, HH+80), (XE-BE0, HH+110), (XE-BE1, HH+110), (XE-BE1, HH+80)], False, "PHANTOM")
+A.dh((XE, HH+NK+T), (XE-BE0, HH+80), 246); A.dh((XE-BE0, HH+80), (XE-BE1, HH+80), 246); A.dv((XE, HH), (XE-BE0, HH+80), 25); A.dv((XE, YS), (XE, HH), 25)
+A.ld((XE-BE1+20, HH+60), 30, 26, 1, "#24 전기박스 BKT"); S.LY("TEXT"); S.TX((A(XE-(BE0+BE1)/2, HH+95)), 2.2, "전기박스 (재사용)", 1)
 B = V(S, 176, 168, k)                             # 헤드 쪽에서 봄, 오른쪽 = 긴 스커트 쪽
 B.poly([(0, 0), (0, HH), (IN, HH), (IN, HH+NK), (IN-LIP, HH+NK)], False); B.poly([(W, 0), (W, HH), (W-IN, HH), (W-IN, HH+NK), (W-IN+LIP, HH+NK)], False); B.rect(IN-LIP, HH+NK, W-IN+LIP, HH+NK+T)
 B.poly([(x, HH+y) for x, y in strip(BKT)]); B.line((W/2, -10), (W/2, HH+100), "CENTER"); B.line((-10, YS), (W+10, YS), "CENTER")
@@ -1159,7 +1160,7 @@ if __name__ == "__main__":
     sh(5, 4, BEND, [("c3",), ("c4",), ("c5", 14, 112, 110, 188), ("c6", 112, 112, 222, 188), ("c26", 224, 112, 314, 188)],
        ["#4 모양은 추가건 도면(2060 HEAD BOTTOM PLATE), 폭은 몸체 안쪽 %.1f." % WI, "롤 벤딩 R은 안쪽 기준. #6의 두 날개가 만나는 모서리는 따냄.", "#3의 축 홈은 바닥에서 %.1f. 베어링은 #34 BKT에 조립." % YS, ST])
     sh(6, 4, BEND, [("ebpos", 14, 143, 266, 271), ("c24", 268, 143, 406, 271), ("c32A",), ("c32B",), ("c32C",)],
-       ["전기박스 BKT #24는 헤드 끝에서 80 떨어진 자리에 용접.", "헤드 윗면은 끝에서 330까지 평평하고 그 뒤는 내려감. BKT 뒤쪽 끝의 틈(약 2)은 용접으로 메움.", "레일 #32A, #32B, #32C 붙이는 자리는 07장.", ST])
+       ["전기박스 BKT #24는 헤드 끝에서 50 떨어진 자리에 용접. 뒤쪽 끝(330)까지 윗면이 평평함.", "레일 #32A, #32B, #32C 붙이는 자리는 07장.", ST])
     sh(7, 4, "치수는 1:1, 레이저 마킹 포함", [(q,) for q in ("hattach", "hmkL", "hmkR", "hsec", "hleg")],
        ["레일 모양과 치수는 레일도면 그대로 (2060 체인).", "축은 HEAD 끝에서 %d까지만 안쪽으로 밀 것. 더 밀면 스프라켓이 #32B 끝에 닿음." % DLIM, "레일 이음은 체인 닿는 면을 갈아 단차 없게.", "연결 BAR #15 하나는 #32B 밑에 붙임."])
     sh(8, 4, "", [(q,) for q in ("drv1", "drv2", "drv3", "c34", "c35", "c36", "c37", "drvbuy")],
