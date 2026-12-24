@@ -428,7 +428,7 @@ A.dv(PLR[1], PLR[2], 82); A.dv(PLR[0], PLR[2], 89); A.dv((OL, RS), (OL, SH_), A(
 S.LY("TEXT"); S.TX((A(W/2, 20)), 2.2, "뚫림", 1); S.TX((18, 121), 2.2, "점선: TOP COVER와 몸체 자리. 긴 쪽은 #16 안쪽에 끼움.", 0)
 EW, EH = W-OL+OR-2*T, D+SH_-2*RT
 cell(S, 14, 54, 65, 116, 19, "TAIL END 막음판", "SS400 2.3t / 1EA")
-A = V(S, 20, 78, k); A.rect(0, 0, EW, EH); A.dh((0, 0), (EW, 0), 69); A.dv((EW, 0), (EW, EH), 57)
+A = V(S, 20, 78, k); A.rect(0, 0, EW, EH); A.dh((0, 0), (EW, 0), 69); A.ld((EW*.6, EH), 50, 10, 1, "높이 18")
 cell(S, 112, 54, 208, 181, 20, "LEG", "SS400 3.2t / 1EA (절곡품)")
 A = V(S, 128, 74, k); A.poly([(LD-x, y) for x, y in LEG]); A.line((LD-3.2, 0), (LD-3.2, LH-5), "HIDDEN"); A.line((LD-50+3.4, 0), (3.4, LM), "HIDDEN")
 A.dh((LD, 0), (LD-50, 0), 66); A.dh((0, LM), (LD, 0), 59.5); A.dv((LD, 0), (LD, LH), 157); A.dv((LD-50, 0), (0, LM), 121)
