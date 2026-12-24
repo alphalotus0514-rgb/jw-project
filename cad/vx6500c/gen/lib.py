@@ -370,9 +370,9 @@ def preview(S, fn):
             pt, h, s, j = d
             ha = {0: "left", 1: "center", 2: "right"}[j]
             ax.text(pt[0], pt[1], s.replace("%%c", "Ø").replace("%%d", "°").replace("%%p", "±"), fontsize=h * 3.9,
-                    ha=ha, va="center", color=COL["문자"], zorder=zz())
+                    ha=ha, va="center", color=c, zorder=zz())
         elif kind == "rt":
-            ax.text(*d[0], d[2].replace("%%d", "°"), fontsize=d[1]*3.9, ha="center", va="center", rotation=d[3], color=COL["문자"], zorder=zz())
+            ax.text(*d[0], d[2].replace("%%d", "°"), fontsize=d[1]*3.9, ha="center", va="center", rotation=d[3], color=c, zorder=zz())
         elif kind == "h":
             for lp in d:
                 ax.add_patch(Polygon(lp, closed=True, fc="none", ec=COL["해치"], hatch="////", lw=0, zorder=zz()))

@@ -149,7 +149,7 @@ class One(Page):
                 s.LY("THIN"); s.CIR((x1+5.5, y2-5.3), 3.6); s.LY("TEXT"); n_ = str(NUM[no]); s.TX((x1+5.5, y2-5.3), 2.3 if len(n_) < 4 else 1.9, n_, 1)
                 s.TX((x1+10.5, y2-3.7), min(2.7, 2.7*(x2-x1-12)/twid(nm, 2.7)), nm, 0)
                 for i, t in enumerate(sp2): s.TX((x1+10.5, y2-7.9-3*i), min(2.0, 2.0*(x2-x1-11.5)/twid(t+" (1:1.25)", 2.0)), t+(" (1:%g)" % kk if i == len(sp2)-1 else ""), 0)
-            else: nm = re.sub(r"1:[\d.]+", "1:%g" % kk, nm); s.TX((x1+3, y2-4.2), min(3.0, 3.0*(x2-x1-5)/twid(nm, 3.0)), nm, 0)
+            else: nm = re.sub(r"1:[\d.]+", "1:%g" % kk, nm); s.LY("TEXT"); s.TX((x1+3, y2-4.2), min(3.0, 3.0*(x2-x1-5)/twid(nm, 3.0)), nm, 0)
     def check(s, tag):
         """겹치는 글자를 옮기고, 남은 것을 알린다"""
         place.solve(s.labs, s.prims, s.moved)
