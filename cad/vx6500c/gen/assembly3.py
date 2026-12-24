@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """VX6500C 칩 컨베이어 조립도, 제3각법 (평면도 / 정면도 / 좌측면도). 부품 번호 없음.
-사용: python3 assembly3.py ..   → vx6500c_assembly3_src.lsp"""
+사용: python3 assembly3.py ..   → vx6500c_02_src.lsp"""
 from parts import *
 g = (top[0]-120, top[1]-240*U[1])
 class VC(V):                                          # 평면도: 전기박스에 가린 가로·세로 선은 잘라 냄
@@ -21,7 +21,7 @@ class VC(V):                                          # 평면도: 전기박스�
         for a, b in zip(pts, pts[1:]+(pts[:1] if closed else [])): s.line(a, b, lay)
     def rect(s, x1, y1, x2, y2, lay="OUTLINE"): s.poly([(x1, y1), (x2, y1), (x2, y2), (x1, y2)], True, lay)
 k = 12; S = start(k, "VX6500C assembly third angle")
-head(S, "VX6500C 칩 컨베이어 조립도", "제3각법 / 모형 1:1, A3 출력 1:12")
+head(S, "VX6500C 전체 조립도 (제3각법)", "02장 / 모형 1:1, A3 출력 1:12")
 X0, Y0, CY, CX = 92, 90, 243, 47                     # 정면도 원점, 평면도 중심, 좌측면도 중심
 A = V(S, X0, Y0, k); P = VC(S, X0, CY, k); L = V(S, CX, Y0, k)
 W2, NI = W/2, W/2-IN                                 # 몸체 반폭, 윗날개 안쪽 반폭
@@ -107,6 +107,8 @@ for m in (-1, 1):
     L.rect(c-16, 0, c+16, 100); L.poly([(c-22, 118), (c-22, 40), (c-16, 40)], False); L.poly([(c+22, 118), (c+22, 40), (c+16, 40)], False)
 L.line((0, -15), (0, HB+HH+215), "CENTER"); L.line((-W2-195, SH), (W2+75, SH), "CENTER")
 
+A.poly([M(q, "H") for q in BPSEC], True, "HIDDEN")          # HEAD BOTTOM PLATE
+
 # ================= 치수, 제목 =================
 A.dv((0, 0), (sx, sy), 84); A.dv((gx, 0), (gx, 800), A(gx, 0)[0]-13)
 A.da(M(g), M(top), 8); A.da(M((top[0]+nu(D+NK)[0], top[1]+nu(D+NK)[1])), M((o[0]+nu(D+NK)[0], o[1]+nu(D+NK)[1])), 8)
@@ -120,8 +122,8 @@ S.VT(62, 258, "평면도", 24, 3.4); S.VT(230, 196, "정면도", 24, 3.4); S.VT(
 S.LY("TEXT"); S.TX(P(OX+1150, -W2-OR-55), 2.2, "긴 스커트 + 우레탄판", 1); S.TX(P(OX+1500, W2+45), 2.2, "짧은 스커트", 1); S.TX(P(OX+130, W2+58), 2.2, "드레인", 1)
 S.TX(P(sx+175, W2+200), 2.2, "축상 모터", 0); S.TX(A(220, HB+HH+140), 1.7, "전기박스", 1)
 for i, n in enumerate(["NOTE", "1. 바닥~베어링 센터 1100, 경사 프레임 800 기준. ( )는 계산한 값.", "2. 모터는 참고도면 크기. 베어링은 UCTM205A, 체인은 그리지 않음.", "3. 전기박스와 캐스터는 자리 표시용 모양."]): S.TX((18, 47-i*5), 2.4, n, 0)
-title_block(S, "조립도 (제3각법)", "VX6500C 칩 컨베이어", "SS400", "1 SET", "미확정", "미산출", "1:%d" % k, DATE, (), "")
-save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_조립도_3각법_R9", "VX6500C-ASSY3-R9")
+title_block(S, "전체 조립도 (제3각법)", "VX6500C 칩 컨베이어", "SS400", "1 SET", "미확정", "미산출", "1:%d" % k, DATE, (), "")
+save_plot(S, "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R23_02_전체_조립도_3각법", "VX6500C-R23-02")
 src = "\n".join(wrap(l) for l in S.out) + "\n"; assert max(map(len, src.split("\n"))) < 1500
-open(os.path.join(OUT, "vx6500c_assembly3_src.lsp"), "w", encoding="utf-8").write(src)
-preview(S, "/tmp/w/assy3.png")
+open(os.path.join(OUT, "vx6500c_02_src.lsp"), "w", encoding="utf-8").write(src)
+preview(S, "/tmp/w/s02.png")
