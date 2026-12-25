@@ -361,6 +361,7 @@
 (CELL 252 10 270 22 "일자" "2026-12-24" 2.2)
 (LY "OUTLINE") (RECT 270 10 410 52)
 (setq *SHEET* nil)
+(command "_.-DIMSTYLE" "_R" "OT_1-8") (setvar "DIMLFAC" 1.0)
 (setvar "CLAYER" "0")
 (command "_.ZOOM" "_W" (S2 '(0 0)) (S2 '(420 297)))
 (setq OUTB "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R37_레이저_4_직선_2_3t")

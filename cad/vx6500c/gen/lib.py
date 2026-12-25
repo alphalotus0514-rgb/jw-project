@@ -359,6 +359,8 @@ def title_block(S, dwgno, title, mat, qty, post, wt, scale, date="2026-12-17", r
     S.sheet = False; S.e("(setq *SHEET* nil)")
 
 def save_plot(S, outb, tag):
+    # 확대 그림용 치수 배율이 남으면 받는 사람이 찍는 치수가 틀리므로 1:1 로 되돌려 저장
+    S.e('(command "_.-DIMSTYLE" "_R" "OT_1-%s") (setvar "DIMLFAC" 1.0)' % SC)
     S.e('(setvar "CLAYER" "0")')
     S.e("(command \"_.ZOOM\" \"_W\" (S2 '(0 0)) (S2 '(420 297)))")
     S.e('(setq OUTB "%s")' % outb)
