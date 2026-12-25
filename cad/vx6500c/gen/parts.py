@@ -710,7 +710,7 @@ S.LY("TEXT"); S.TX((262, 236), 2.4, "축상 모터", 0)
 cell(S, 14, 54, 102, 138, 34, "베어링 BKT", "SS400 10t / 2EA (좌우 같음, 몸체에 용접)")
 A = V(S, 52, 95, k); A.poly(BKO); S.CENTERX(A(0, 0), 8)
 for x in UXS:
-    for y in (-UQ/2, UQ/2): S.LY("OUTLINE"); S.CIR(A(x, y), 3.4/k); S.CENTERX(A(x, y), 2.5)   # M8 탭 밑구멍 6.8
+    for y in (-UQ/2, UQ/2): S.LY("OUTLINE"); S.CIR(A(x, y), 4/k); S.CENTERX(A(x, y), 2.5)   # 탭은 표시만, 밑구멍은 업체가 정함 (주원 님)
 A.dh((UXS[0], -UQ/2), (0, 0), 74); A.dh((0, 0), (UXS[1], -UQ/2), 74); A.dh((UXS[1], -UQ/2), (UXS[2], -UQ/2), 74); A.dh((BX[0], -BH/2), (BX[1], -BH/2), 67)
 A.dv((UF1-10, -UQ/2), (UF1-10, UQ/2), A(BX[1], 0)[0]+5); A.dh((0, 0), (SIN+SW/2, SW/2), 113.5); A.dv((BX[0], -SW/2), (BX[0], SW/2), A(BX[0], 0)[0]-6); A.dv((BX[1], -BH/2), (BX[1], BH/2), A(BX[1], 0)[0]+12)
 A.ld((UF1-8, UQ/2+3), 80, 9, 1, "6-M8 탭"); A.ld((10, SW/2), 125, 25, 1, "장공 폭 %.0f (앞쪽 터짐)" % SW)
