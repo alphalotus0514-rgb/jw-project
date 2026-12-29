@@ -8,7 +8,7 @@ import lib
 from lib import Sheet, lisp_header, title_block, save_plot, preview
 from shapely.geometry import LineString
 OUT = sys.argv[1]
-PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R38_"
+PC = "C:/Users/COM/Desktop/작업중/CAD_auto/vx6500c/VX6500C_R39_"
 DATE = "2026-12-29"
 rad = math.radians
 
@@ -237,7 +237,7 @@ def wrap(l, n=900):
 SHEETS = []
 def finish(S, n, title, k, mat="SS400"):
     title_block(S, title, "VX6500C 칩 컨베이어", mat, "1 SET", "미확정", "미산출", "1:1", DATE)
-    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R38-%02d" % n)
+    save_plot(S, PC + "%02d_%s" % (n, title.replace(", ", "_").replace(" ", "_")), "VX6500C-R39-%02d" % n)
     src = "\n".join(wrap(l) for l in S.out) + "\n"
     assert max(map(len, src.split("\n"))) < 1500
     open(os.path.join(OUT, "vx6500c_%02d_src.lsp" % n), "w", encoding="utf-8").write(src)
@@ -246,6 +246,19 @@ S = REC = Rec()
 
 class VM(V):                                     # 좌우를 뒤집은 뷰
     def __call__(s, x, y): return V.__call__(s, -x, y)
+def marks(A, pts, at=(), L=20.0):
+    """레이저 마킹: 긴 선을 다 긋지 않고 양 끝, 꺾인 곳, at (선을 따라 잰 거리) 에만 짧게 긋는다"""
+    from shapely.ops import substring
+    q = LineString(pts); n = q.length; P = list(q.coords); s_ = 0; c = [L/2, n-L/2]+[a for a in at]
+    for i in range(1, len(P)-1):
+        s_ += math.dist(P[i-1], P[i]); a1, a2 = [math.atan2(v[1]-u[1], v[0]-u[0]) for u, v in ((P[i-1], P[i]), (P[i], P[i+1]))]
+        if abs(math.remainder(a2-a1, 2*math.pi)) > rad(20): c.append(s_)
+    iv = []
+    for m in sorted(c):
+        a, b = max(0, m-L/2), min(n, m+L/2)
+        if iv and a <= iv[-1][1]+2: iv[-1][1] = max(b, iv[-1][1])
+        else: iv.append([a, b])
+    for a, b in iv: A.poly(list(substring(q, a, b).coords), False, "MARK")
 def facemark(B, pts, at, *txt):
     """측면도에서 레이저 마킹하는 면을 화살표로 가리킨다. pts: 면 위 점, at: 글자 자리"""
     c = B(*at); S.LY("TEXT")
@@ -265,9 +278,9 @@ A.dh((0, 0), (LF, 0), 204); A.dh((a, DRY), (b, DRY), 211.5); A.dh((b, DRY), (LF,
 A.dv((LF, 0), (LF, DRY), 341.2)
 bx_ = [465.5, 965.5, 1465.5, LF-365]             # 연결 BAR 가운데
 for x in bx_: A.rect(x-19, BB, x+19, BU, "MARK")
-A.line((1, BU), (LF-1, BU), "MARK")
+marks(A, [(1, BU), (LF-1, BU)], L=30)
 for a, b in zip([0]+bx_, bx_+[LF]): A.dh((a, D), (b, D), 240)
-A.dv((0, 0), (0, BU), 33); A.ld((bx_[1]+60, BU), 62, 34, 1, "마킹선: #29 위 레일 밑면, 네모는 #15 BAR 38 × 6 (양쪽 벽 모두, 안쪽 면에)")
+A.dv((0, 0), (0, BU), 33); A.ld((bx_[1]+15, BU), 62, 34, 1, "마킹: 양 끝 짧은 선은 #29 위 레일 밑면, 네모는 #15 BAR 38 × 6 (양쪽 벽 모두, 안쪽 면에)")
 A.ld((LF-200, DRY+9), 107, 22, 0, "드레인 장공 폭 18, 중심 거리 300 (보이는 앞쪽 벽만)*")
 B = V(S, 364, 218, k); B.poly(strip(SEC_STR)); B.line((0, -20), (0, D+25), "CENTER")
 B.dh((-W/2, 0), (W/2, 0), 204); B.dv((W/2, 0), (W/2, D), 385); B.dh((-W/2, D), (-W/2+T+FL, D), 238); B.dh((-W/2+T+FL, D), (W/2-T-FL, D), 245)
@@ -282,9 +295,9 @@ LGC = 151.0/math.cos(rad(60))                    # LEG 위 끝 240, 경사면에
 for x in (240, 240+LGC): A.line((x, -10), (x, D), "PHANTOM")
 A.dh((0, 0), (240, 0), 133); A.dh((240, 0), (240+LGC, 0), 133)
 for x in (100, LS-100): A.rect(x-19, BB, x+19, BU, "MARK")
-A.line((1, BU), (LS-1, BU), "MARK")
+marks(A, [(1, BU), (LS-1, BU)], L=30)
 for a, b in ((0, 100), (100, LS-100), (LS-100, LS)): A.dh((a, D+NK), (b, D+NK), 164)
-A.dv((0, 0), (0, BU), 21); A.ld((420, BU), 60, 34, 1, "마킹선: #291 밑면, #15 BAR (양쪽 벽 안쪽 면)")
+A.dv((0, 0), (0, BU), 21); A.ld((LS-100, BU), 100, 34, 0, "마킹: 양 끝 짧은 선은 #291 밑면, 네모는 #15 (양쪽 벽 안쪽 면)")
 S.LY("TEXT"); S.TX((A(240+LGC/2, 0)[0], 146), 2.2, "LEG 용접 자리 (밑면)", 1); S.TX((28, 172.5), 2.4, "상곡(HEAD) 쪽", 0)
 B = V(S, 172, 141, k); B.poly(strip(SEC_SLP)); B.line((0, -20), (0, D+NK+25), "CENTER")
 facemark(B, [(-W/2+T, BU+16), (W/2-T, BU+16)], (0, 40), "마킹 면"); B.dh((-W/2, 0), (W/2, 0), 127); B.dv((W/2, 0), (W/2, D), 193); B.dv((W/2, D), (W/2-T-FL+LIP, D+NK), 193); B.dv((W/2, 0), (W/2-T-FL+LIP, D+NK), 201)
@@ -350,7 +363,7 @@ A.ld(arc(CH, RU, 120, 120, 1)[0], 135, 12, 0, "R%.1f" % RU); A.ld((SLC-14, YS+14
 S.LY("TEXT"); S.TX(A(-96, 104), 2.2, "끝면 30%%d", 1)
 B = VM(S, 209.5, 207, k)
 B.poly(strip([(h, 0), (h, HH-h), (T+FL-h, HH-h), (T+FL-h, HH+NK-h), (T+FL-LIP, HH+NK-h)]))
-B.dh((T+FL, HH), (0, 0), 262.5); facemark(B, [(T, 70)], (T+64, 44), "마킹 면", "(안쪽)")
+B.dh((T+FL, HH), (0, 0), 262.5); facemark(B, [(T, 70)], (T+64, 44), "마킹 면", "(앞면)")
 S.LY("TEXT"); S.TX(A(XE-4, 12), 2.2, "HEAD 끝", 2)
 
 cell(S, 224, 190, 406, 271, 4, "HEAD BOTTOM PLATE", "SS400 2.3t / 1EA (절곡품)")
@@ -399,11 +412,11 @@ B = V(S, 86, 45, k); B.poly(strip([(-h, D), (-h, KB[1]-h), (-20, KB[1]-h)])); B.
 
 cell(S, 148, 54, 268, 116, 11, "TAIL FRAME", "SS400 2.3t / 본도 1, 대칭 1 (날개 쪽 면에 마킹)")
 A = V(S, 172, 68, k); A.poly(TS)
-A.line((32.96, RT+55.16), (LT, RT+32.46)); A.poly([(q[0]-(1 if q[0] > LT-.1 else 0), q[1]) for q in TIN], False, "MARK"); A.dv((LT, T), (LT, r1), 193.5); A.dv((LT, T), (LT, r3), 214); S.CENTERX(A(0, RT), 4)
+A.line((32.96, RT+55.16), (LT, RT+32.46)); l1_ = math.dist(*scurve(RS2, 1))*1.014; l2_ = l1_+RK*rad(270-TGA); marks(A, [(q[0]-(1 if q[0] > LT-.1 else 0), q[1]) for q in TIN], (l1_+RK*rad(95-TGA), l1_+RK*rad(205-TGA), l2_), 16); A.dv((LT, T), (LT, r1), 193.5); A.dv((LT, T), (LT, r3), 214); S.CENTERX(A(0, RT), 4)
 A.dh((0, T), (LT, T), 61); A.dv((LT, T), (LT, RT+32.46), 200); A.dv((LT, T), (0, 2*RT-T), 207); A.ld(arc((0, RT), RT-T, 232, 232, 1)[0], 20, 3, 1, "R%.1f" % (RT-T)); A.da((33.82, RT+57.3), (LT, D), 6.5, "60")
-B = VM(S, 240, 68, k); B.poly(strip([(h, T), (h, D-h), (44.2, D-h)], T, 3.3)); B.poly([(0, D-T), (0, 2*RT-T), (T, 2*RT-T), (T, D)], False); B.dh((44.2, D-T), (0, T), 63); facemark(B, [(T, 60)], (T+64, 40), "마킹 면", "(안쪽)")
-A.ld(scurve(RS2, 8)[6], -120, 6, 1, "마킹 R112.9"); A.ld(arc((0, RT), RK, 205, 205, 1)[0], 25, 5, 1, "마킹 R48.6")
-S.LY("TEXT"); S.TX((244, 76), 2.2, "경사변 60만", 0); S.TX((244, 72), 2.2, "앞으로 절곡", 0); S.TX((172, 57), 2.2, "마킹선: 가이드 #41, #42, #43 안쪽 면. 대칭은 뒤집은 모양.", 0)
+B = VM(S, 240, 68, k); B.poly(strip([(h, T), (h, D-h), (44.2, D-h)], T, 3.3)); B.poly([(0, D-T), (0, 2*RT-T), (T, 2*RT-T), (T, D)], False); B.dh((44.2, D-T), (0, T), 63); facemark(B, [(T, 60)], (T+64, 40), "마킹 면", "(앞면)")
+A.ld(scurve(RS2, 8)[1], -120, 6, 1, "마킹 R112.9"); A.ld(arc((0, RT), RK, 205, 205, 1)[0], 25, 5, 1, "마킹 R48.6")
+S.LY("TEXT"); S.TX((244, 76), 2.2, "경사변 60만", 0); S.TX((244, 72), 2.2, "앞으로 절곡", 0); S.TX((172, 57), 2.2, "마킹: 가이드 #41, #42, #43 자리. 대칭은 뒤집은 모양.", 0)
 
 cell(S, 270, 54, 406, 116, 12, "TAIL COVER", "SS400 2.3t / 1EA (롤 + 절곡)")
 A = V(S, 292, 68, k); A.poly(band(TC, 2*h)); S.CENTERX(A(0, RT), 4)
@@ -1010,11 +1023,13 @@ A = tpart(80, 74, P1, 119, 28, 32.46, RO, "R64.6")
 A.ld((50, RT+RO-40.5*.402), 100, 4, 0, "비탈 21.9%%d")
 cell(S, 126, 54, 232, 154, 42, "TAIL 가이드2", "SS400 16t / 2EA, 1:2")
 A = tpart(190, 74, P2, 226, 140, 24.8, RO2, "R57")
-S.LY("TEXT"); S.TX((130, 139), 2.2, "안쪽 면은 #41과 같음. 옆판 쪽에 놓음.", 0)
-cell(S, 234, 54, 330, 154, 43, "TAIL PULLEY 브라켓", "SS400 3.2t / 본도 1, 대칭 1 1:2")
-A = VM(S, 292, 78, 2); A.poly(P3); A.poly([(q[0]-(1 if q[0] > LT-.1 else 0), q[1]) for q in FBT], True, "MARK"); S.LY("TEXT"); S.TX((249, 117), 2.0, "마킹: #151 FB65", 0); A.dv((LT, r1), (LT, BB), 244.7); S.LY("OUTLINE"); S.CIR(A(0, RT), HL/4); S.CENTERX(A(0, RT), 11)
+S.LY("TEXT"); S.TX((130, 139), 2.2, "안쪽 곡선은 #41과 같음. 옆판 쪽에 놓음.", 0)
+cell(S, 234, 54, 330, 154, 43, "TAIL PULLEY 브라켓", "SS400 3.2t / 본도 1, 대칭 1 (평판, 둘 다 보이는 면에 마킹) 1:2")
+A = VM(S, 292, 78, 2); A.poly(P3); FBM = [(q[0]-(1 if q[0] > LT-.1 else 0), q[1]) for q in FBT]; marks(A, FBM, L=12); S.LY("TEXT"); S.TX((249, 117), 2.0, "마킹: #151 FB65", 0); A.dv((LT, r1), (LT, BB), 244.7); S.LY("OUTLINE"); S.CIR(A(0, RT), HL/4); S.CENTERX(A(0, RT), 11)
 A.dh((0, r1), (LT, r1), 76); A.dh((-RK, RT), (LT, r1), 69); A.dv((LT, r1), (LT, r3), 238.7); A.dv((0, r1), (0, RT), 323); A.ld((HL/2*.7, RT-HL/2*.7), -135, 7, 0, "%%c32.1"); A.ld(arc((0, RT), RK, 125, 125, 1)[0], 80, 6, 0, "R48.6"); A.ld(scurve(RS2, 4)[1], 96, 9, 1, "R112.9")
-S.LY("TEXT"); S.TX((238, 57), 2.2, "보이는 면이 안쪽 (마킹 면). 대칭은 뒤집은 모양.", 0); S.TX((238, 53), 2.2, "#41, #42 안쪽 면에 맞춰 옆판에 붙임.", 0)
+A = V(S, 366, 78, 2); A.poly(P3); marks(A, FBM, L=12); S.LY("OUTLINE"); S.CIR(A(0, RT), HL/4); S.CENTERX(A(0, RT), 11); A.dh((0, r1), (LT, r1), 76); A.dv((LT, r1), (LT, BB), 418)
+S.LY("TEXT"); S.TX((342, 57), 2.4, "대칭 1장 (보이는 면에 마킹)", 0); S.TX((342, 53), 2.2, "모양 치수는 본도와 같음", 0)
+S.LY("TEXT"); S.TX((247, 57), 2.4, "본도 1장 (보이는 면에 마킹)", 0); S.TX((247, 53), 2.2, "#41, #42에 맞춰 옆판에 붙임", 0)
 cell(S, 332, 54, 406, 154, 44, "TAIL PULLEY", "S45C / 2EA (선반 가공) 1:1")
 A = V(S, 356, 106, 1.0); A.poly(BS + [(p, -q) for p, q in BS[::-1]]); A.line((BL, -DKR+2), (BL, DKR-2), "OUTLINE"); A.line((-5, 0), (BL+DKW+5, 0), "CENTER")
 for x in (BL+2, BL+DKW-2): A.line((x, -DKR), (x, DKR), "OUTLINE")
@@ -1117,9 +1132,10 @@ def inside(pts, g):                               # 판 안에 들어가는 마�
 HG = PG_(HEAD).buffer(-1)
 HMK = [arc(CH, HRL["B"][1], 149.7, 90, 30)+[(CH[0]+HRB-3, HBY+9), (CH[0]+HRB, HBY+6), (CH[0]+HRB, HBY)], arc(CH, HRL["A"][1], 149.6, 30, 40)+[arc(CH, HRL["A"][0], 30, 30, 1)[0]], HBAR+HBAR[:1]]
 for q in inside(BPSEC+BPSEC[:1], HG): HMK.append(q)
+from shapely.geometry import Point as SPt
 def hmark(A, dims=True):
-    for q in HMK: A.poly(q, False, "MARK")
-    for c_, r_, a_ in ((CH, HRL["B"][1], 100), (CH, HRL["B"][1], 140), (CH, HRL["A"][1], 140), (CH, HRL["A"][1], 60)):     # 두께가 놓이는 쪽 표시
+    for i, q in enumerate(HMK): A.poly(q, False, "MARK") if i == 2 else marks(A, q, ((HRL["B"][1]*rad(30), HRL["B"][1]*rad(59.7)), (HRL["A"][1]*rad(59.6),))[i] if i < 2 else (LineString(q).project(SPt(max(q, key=lambda v: v[1]))),))
+    for c_, r_, a_ in ((CH, HRL["B"][1], 92), (CH, HRL["B"][1], 147), (CH, HRL["A"][1], 146)):     # 두께가 놓이는 쪽 표시
         a, b = arc(c_, r_, a_, a_, 1)[0], arc(c_, r_-6, a_-1.2, a_-1.2, 1)[0]; A.line(a, b, "MARK")
 AEND = arc(CH, HRL["A"][1], 30, 30, 1)[0]
 S.cur = S.B["c3"]; hmark(HEADV); S.LY("TEXT"); S.TX((173, 193.5), 2.2, "마킹 치수는 07장", 0)      # 부품도에도 같은 마킹선
@@ -1183,14 +1199,14 @@ for q in "ABCD": A.poly(UPL[q])
 for q, a_, y_ in (("D", -76, 226), ("C", -68, 234), ("B", -61, 242)): ldt(A, arc(CB, sum(URL[q])/2, a_, a_, 1)[0], (52, y_), 0, "#31"+q)
 A.ld(arc(CB, sum(URL["A"])/2, -50, -50, 1)[0], -35, 12, 1, "#31A")
 ldt(A, (.5, 6), (19, 158.5), 1, "양 끝 틈 1"); S.LY("TEXT"); S.TX((20, 254), 2.2, "왼쪽: 직선 쪽, 오른쪽 위: 경사 쪽", 0)
-cell(S, 146, 154, 290, 271, 7, "하곡 PANEL", "SS400 2.3t / 2EA (좌우 같음, 보이는 면에 마킹)")
+cell(S, 146, 154, 290, 271, 7, "하곡 PANEL", "SS400 2.3t / 2EA (평판, 두 장 같음, 보이는 면에 마킹)")
 A = V(S, 172, 168, k); A.poly(PNB)
-for r_ in (RB-r3, RB-r2, RB-46.5, RB-r1): A.poly(arc(CB, r_, -90+math.degrees(1/r_), -30-math.degrees(1/r_), 40), False, "MARK")
+for r_ in (RB-r3, RB-r2, RB-46.5, RB-r1): marks(A, arc(CB, r_, -90+math.degrees(1/r_), -30-math.degrees(1/r_), 40), (r_*rad(30)-1,))
 for r_ in (RB-r2, RB-46.5):
-    for a_, s_ in ((-88, 1), (-60, 1), (-32, -1)): A.line(arc(CB, r_, a_, a_, 1)[0], arc(CB, r_+4.5, a_+s_*1.4, a_+s_*1.4, 1)[0], "MARK")
+    for a_, s_ in ((-87, 1), (-33, -1)): A.line(arc(CB, r_, a_, a_, 1)[0], arc(CB, r_+4.5, a_+s_*1.4, a_+s_*1.4, 1)[0], "MARK")
 for y_, x_ in ((r1, 166), (46.5, 157), (r2, 148), (r3, 139), (RB-RI, 130)): A.dv((0, T), (0, y_), x_)
-ldt(A, arc(CB, RP, -56, -56, 1)[0], (238, 183), 1, "R%.1f" % RP); ldt(A, arc(CB, RB-r1, -47, -47, 1)[0], (250, 191), 1, "마킹 R%.1f" % (RB-r1))
-for r_, a_, y_ in ((RI, -76, 226), (RB-r3, -70, 234), (RB-r2, -63, 242), (RB-46.5, -57, 250)): ldt(A, arc(CB, r_, a_, a_, 1)[0], (200, y_), 0, ("R%.1f" if r_ == RI else "마킹 R%.1f") % r_)
+ldt(A, arc(CB, RP, -56, -56, 1)[0], (238, 183), 1, "R%.1f" % RP); ldt(A, arc(CB, RB-r1, -59, -59, 1)[0], (250, 191), 1, "마킹 R%.1f" % (RB-r1))
+for r_, a_, y_ in ((RI, -76, 226), (RB-r3, -62, 234), (RB-r2, -60.5, 242), (RB-46.5, -59, 250)): ldt(A, arc(CB, r_, a_, a_, 1)[0], (200, y_), 0, ("R%.1f" if r_ == RI else "마킹 R%.1f") % r_)
 A.dh((0, T), cb(RP, 60), 158); S.LY("TEXT"); S.TX((A(*cb(170, 53))[0], 246), 2.3, "60%%d", 0)
 
 view(S, "usec", 292, 154, 406, 271, "단면 (1:1.25)", 34)
@@ -1209,7 +1225,7 @@ for i, (q, nm, w, sp) in enumerate((("A", "아래", RW, "16t × 32"), ("B", "되
     if q == "D": pp = [(0, 0), (w-3, 0), (w, 3), (w, b_), (0, b_)]
     B.poly(pp); B.dh((0, 0), (w, 0), 111)
     if q in "AD": B.ld((w-1.5, b_-1.5 if q == "A" else 1.5), 15 if q == "A" else 20, 8, 1, "C3")
-    S.LY("TEXT"); S.TX((x1+9, 126.5), 2.2, "단면", 0); S.TX((x1+5, 64), 2.3, "60%%%%d, 양 끝 1씩 짧게 / 펼친 길이 약 %.0f" % (math.pi/3*(ra+rb)/2-2), 0); S.TX((x1+5, 59), 2.3, "C3은 체인 쪽 (안쪽) 모서리" if q in "AD" else "PANEL 안쪽 면에 용접", 0)
+    S.LY("TEXT"); S.TX((x1+9, 126.5), 2.2, "단면", 0); S.TX((x1+5, 64), 2.3, "60%%%%d, 양 끝 1씩 짧게 / 펼친 길이 약 %.0f" % (math.pi/3*(ra+rb)/2-2), 0); S.TX((x1+5, 59), 2.3, "C3은 체인 쪽 (안쪽) 모서리" if q in "AD" else "PANEL 마킹한 면에 용접", 0)
 
 # ================= 장 배치 =================
 def notes(S, rows, y0=47, x=18, dy=5):
