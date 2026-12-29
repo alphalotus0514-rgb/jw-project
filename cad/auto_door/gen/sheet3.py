@@ -169,7 +169,7 @@ S.DIMH(Av(-50, 25), Av(0, 25), Av(0, PH / 2)[1] + 6)
 S.DIMH(Av(0, PH / 2), Av(PT, PH / 2), Av(0, PH / 2)[1] + 6)
 S.DIMH(Av(0, -PH / 2), Av(PT + 43, -32.5), Av(0, -PH / 2)[1] - 7)
 S.DIMV(Av(-50, -25), Av(-50, 25), Av(-50, 0)[0] - 6)
-S.LDR(Av(PT + 4, -34.5), -60, 18, 1, "실린더 풋 (가상선)")
+S.LDR(Av(PT + 4, 34.5), 60, 6, 1, "실린더 풋 (가상선)")
 S.LY("TEXT"); S.TX((Av(0, 0)[0], Av(0, -PH / 2)[1] - 16), 2.2, "가로보 뒷면 = 레일 각관 앞면", 1)
 # section line marks on detail B at tap (x = BC + 23)
 S.LY("CENTER"); S.L(Bv(BC + TAPX, -48), Bv(BC + TAPX, -42)); S.L(Bv(BC + TAPX, 42), Bv(BC + TAPX, 48))
@@ -248,7 +248,7 @@ S.e(r'''(setq ss (ssadd) e (entnext *mark*))
 (while e (ssadd e ss) (setq e (entnext e)))
 (command "_.SCALE" ss "" '(0 0) %.1f)''' % K)
 
-outb = "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/bkt/가로보_실린더BKT_용접_부품도_R1"
+outb = "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/bkt/가로보_실린더BKT_용접_부품도_R2"
 S.e('(setvar "CLAYER" "0")')
 S.e("(command \"_.ZOOM\" \"_W\" '(0 0) '(%.0f %.0f))" % (420 * K, 297 * K))
 S.e('(setq OUTB "%s")' % outb)
