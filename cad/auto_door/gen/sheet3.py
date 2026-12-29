@@ -65,7 +65,7 @@ TAPX = 23.0
 def WELD(pt, ang, ln, size, length, d=1):
     """fillet weld symbol, arrow side: leader + ref line + triangle below line"""
     p2 = (pt[0] + ln * math.cos(math.radians(ang)), pt[1] + ln * math.sin(math.radians(ang)))
-    p3 = (p2[0] + (16 if d == 1 else -16), p2[1])
+    p3 = (p2[0] + (34 if d == 1 else -34), p2[1])
     S.LY("DIM"); S.L(pt, p2); S.L(p2, p3)
     # arrow head
     a = math.atan2(p2[1] - pt[1], p2[0] - pt[0])
@@ -91,7 +91,7 @@ S.TX((20, 273.5), 2.8, "도번: 가로보 실린더 BKT 용접  /  REV 01   (포
 # model: X along crossbeam, Z: crossbeam front face Z=-50, back face Z=0 (= pipe front face), BKT Z 0..8
 s10 = 10.0
 P = lambda x, z: (30 + x / s10, 264 + z / s10)
-S.VT(250, 268, "평면도 (1:10)", 30)
+S.VT(250, 275, "평면도 (1:10)", 30)
 S.LY("OUTLINE"); S.RECT(*P(0, -50), *P(L, 0)); S.RECT(*P(BC - PW / 2, 0), *P(BC + PW / 2, PT))
 S.LY("HIDDEN"); S.L(P(0, -50 + T), P(L, -50 + T)); S.L(P(0, -T), P(L, -T))
 S.LY("CENTER"); S.L(P(BC, -60), P(BC, 18))
@@ -141,8 +141,8 @@ S.DIMH(Bv(BC - TAPX, 0), Bv(BC + TAPX, 0), Bv(0, -PH / 2)[1] - 14)
 S.DIMV(Bv(BC + PW / 2, -PH / 2), Bv(BC + PW / 2, PH / 2), Bv(BC + PW / 2, 0)[0] + 7)
 S.DIMV(Bv(xb, 25), Bv(BC + PW / 2, PH / 2), Bv(xb, 0)[0] + 7)
 S.DIMV(Bv(xb, -25), Bv(xb, 25), Bv(xb, 0)[0] + 7)
-S.LDR(Bv(BC + TAPX + 3, 3), 60, 14, 1, "M10 TAP 관통 (2곳)")
-S.LDR(Bv(BC - TAPX - 3.5, -3.5), 225, 12, 0, "가로보 뒷벽 %%c12 (2곳)")
+S.LDR(Bv(BC + TAPX + 3, -3), -40, 40, 1, "M10 TAP 관통 (2곳)")
+S.LDR(Bv(BC - TAPX - 3.5, -3.5), 235, 30, 0, "가로보 뒷벽 %%c12 (2곳)")
 WELD(Bv(BC - 40, PH / 2 - 15), 120, 16, "6", "120 (위·아래)", 0)
 
 # ================= section A-A 1:2 =================
@@ -169,11 +169,11 @@ S.DIMH(Av(-50, 25), Av(0, 25), Av(0, PH / 2)[1] + 6)
 S.DIMH(Av(0, PH / 2), Av(PT, PH / 2), Av(0, PH / 2)[1] + 6)
 S.DIMH(Av(0, -PH / 2), Av(PT + 43, -32.5), Av(0, -PH / 2)[1] - 7)
 S.DIMV(Av(-50, -25), Av(-50, 25), Av(-50, 0)[0] - 6)
-S.LDR(Av(PT + 20, 34.5), 60, 8, 1, "실린더 풋 (가상선)")
+S.LDR(Av(PT + 4, -34.5), -60, 18, 1, "실린더 풋 (가상선)")
 S.LY("TEXT"); S.TX((Av(0, 0)[0], Av(0, -PH / 2)[1] - 16), 2.2, "가로보 뒷면 = 레일 각관 앞면", 1)
 # section line marks on detail B at tap (x = BC + 23)
 S.LY("CENTER"); S.L(Bv(BC + TAPX, -48), Bv(BC + TAPX, -42)); S.L(Bv(BC + TAPX, 42), Bv(BC + TAPX, 48))
-S.LY("TEXT"); S.TX((Bv(BC + TAPX, 0)[0] + 3.5, Bv(0, 48)[1] + 2.5), 3.5, "A", 1); S.TX((Bv(BC + TAPX, 0)[0] + 3.5, Bv(0, -48)[1] - 2.5), 3.5, "A", 1)
+S.LY("TEXT"); S.TX((Bv(BC + TAPX, 0)[0] + 3.5, Bv(0, 45)[1]), 3.5, "A", 1); S.TX((Bv(BC + TAPX, 0)[0] + 3.5, Bv(0, -45)[1]), 3.5, "A", 1)
 
 # ================= iso of BKT area =================
 ox, oy, s3 = 60.0, 32.0, 0.22
@@ -248,7 +248,7 @@ S.e(r'''(setq ss (ssadd) e (entnext *mark*))
 (while e (ssadd e ss) (setq e (entnext e)))
 (command "_.SCALE" ss "" '(0 0) %.1f)''' % K)
 
-outb = "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/bkt/가로보_실린더BKT_용접_부품도"
+outb = "C:/Users/COM/Desktop/작업중/CAD_auto/auto_door/bkt/가로보_실린더BKT_용접_부품도_R1"
 S.e('(setvar "CLAYER" "0")')
 S.e("(command \"_.ZOOM\" \"_W\" '(0 0) '(%.0f %.0f))" % (420 * K, 297 * K))
 S.e('(setq OUTB "%s")' % outb)
