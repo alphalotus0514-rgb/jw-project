@@ -45,7 +45,7 @@ class D_:
         for a, c, l, v, h in ((270, 298, "재질", "SS400", 2.8), (298, 319, "수량", qty, 3), (319, 342, "후처리", "미확정", 2.8), (342, 363, "중량", wt, 2.8), (363, 381, "척도", "1:1", 2.6)): cell(a, 10, c, 28, l, v, h)
         cell(381, 10, 410, 28, "투상법", "", 2); s.pl([(384.5+d, 14), (391+d, 15.2), (391+d, 18.8), (384.5+d, 20)], True, "도면틀")
         for r in (3, 1.6): s.m.add_circle(s.p((400+d, 17)), r*K, dxfattribs={"layer": "도면틀"})
-        tc(395.5, 11.8, 1.6, "제3각법", TA.CENTER); cell(220, 10, 236, 22, "작성", "", 3); cell(236, 10, 252, 22, "검도", "", 3); cell(252, 10, 270, 22, "일자", "2026-12-29", 2.2); R(270, 10, 410, 52, "도면틀_굵게")
+        tc(395.5, 11.8, 1.6, "제3각법", TA.CENTER); cell(220, 10, 236, 22, "작성", "", 3); cell(236, 10, 252, 22, "검도", "", 3); cell(252, 10, 270, 22, "일자", "2026-12-29", 1.8); R(270, 10, 410, 52, "도면틀_굵게")
         x = 270; y = 66                                                      # 부품표 (표제란 위)
         for r, row in enumerate((("NO", "품명", "규격", "수량"), (str(no), name, tk, qty))):
             a = x
@@ -104,7 +104,7 @@ def long_(doc, x0, no):
     """407, 408: 온 길이 1:1 삼면도 + 전개도 (끊지 않음)"""
     k = 3.5; S = D_(doc, x0, k, 841, 3.2); lg = no == 407; w = P.IN+P.OR if lg else P.IN-P.OL; L = 2389.5 if lg else 2189.5; H = P.SH_; RS, LT = P.RS, P.LT; fl = LT-P.CUT
     pts, bl, v = flat(no); be = 180-v["안쪽각"]; way = "앞으로" if lg else "뒤로"; how = "%s %.1f° 접음" % (way, be)
-    S.frame(no, "TAIL SKIRT (%s)" % ("긴 쪽" if lg else "짧은 쪽"), "SS400 2.3t / 1EA (절곡품)", ["1. 왼쪽이 TAIL. 모든 그림은 실제 크기 1:1.", "2. 전개도는 정면도와 같은 면이 보임.", "3. "+NT], "약 %.1f kg" % (Polygon(pts).area*T*7.85e-6))
+    S.frame(no, "TAIL SKIRT (%s)" % ("긴 쪽" if lg else "짧은 쪽"), "SS400 2.3t / 1EA", ["치수는 바깥 면 기준.", "전개: 안쪽 R%g*, K %g* (* 가정값, 업체 절곡기 값에 맞춤)" % (RI, KF)], "약 %.1f kg" % (Polygon(pts).area*T*7.85e-6))
     ox = 46; bx = lambda x: ox+x/k
     def seg(a, b, y, lay="외형선"): S.pl([(bx(a[0]), y+a[1]/k), (bx(b[0]), y+b[1]/k)], lay=lay)
     def loop(P_, y):
@@ -129,8 +129,8 @@ def long_(doc, x0, no):
     S.dim(c((w, 0)), c((w, RS)), (b0+sd*8, yf), 90, loc=(b0+sd*8-1.8, yf-8)); S.dim(c((w, 0)), c((w, H)), (b0+sd*16, yf), 90)
     ci = c((w, RS)); ia = v["안쪽각"]; S.ang(ci, 6, 90 if lg else 90-ia, 90+ia if lg else 90, "%.1f°" % ia, (ci[0]-sd*12.5, ci[1]+8))
     # 전개도
-    S.title(16, yl+6, "전개도 (빨간 선에서 접음)"); loop(pts, yl); seg(bl[0], bl[1], yl, "절곡선")
-    q = (bx(L)-60, yl+bl[0][1]/k); S.ld(q, (e+8, q[1]+6), how, h=4.2); S.tx((e+12, q[1]-3.5), 3.2, "(안쪽 각 %.1f°)" % ia)
+    S.title(16, yl+6, "전개도"); loop(pts, yl); seg(bl[0], bl[1], yl, "절곡선")
+    q = (bx(L)-60, yl+bl[0][1]/k); S.ld(q, (e+8, q[1]+6), how, h=4.2)
     FLAT.append((no, "TAIL SKIRT", pts, [(bl, how)], []))
 def skirt(doc, x0, no):
     """104, 304: 앞면 + 위쪽 두 변을 뒤로 접은 날개 20"""
