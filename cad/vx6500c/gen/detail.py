@@ -10,7 +10,7 @@ class D_:
     """k: A3 출력 1:k. 좌표는 용지 mm, 모형 = 용지 × k"""
     def __init__(s, doc, x0, k): s.m = doc.modelspace(); s.x0 = x0; s.K = k
     def p(s, q): return (s.x0+q[0]*s.K, q[1]*s.K)
-    def pl(s, pts, closed=False, lay="외형선"): s.m.add_lwpolyline([s.p(q) for q in pts], close=closed, dxfattribs={"layer": lay, "ltscale": s.K/8})
+    def pl(s, pts, closed=False, lay="외형선"): s.m.add_lwpolyline([s.p(q) for q in pts], close=closed, dxfattribs={"layer": lay, "ltscale": s.K})
     def tx(s, q, h, t, a=TA.LEFT, c=None):
         e = s.m.add_text(t, height=h*s.K, dxfattribs={"layer": "문자", "style": "OT_KOR"}).set_placement(s.p(q), align=a)
         if c: e.dxf.color = c
@@ -204,16 +204,26 @@ def cover(doc, x0):
     pr = P.band(P.TC, 0.02)[:n]; fc = [[(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], W, b[1]), (a[0], W, a[1])] for a, b in zip(pr, pr[1:])]; vx, vy = (.86, -.10), (.50, .42); nn = (-vy[1], vy[0]); v = [(a[0]*vx[0])*nn[0]+(a[0]*vx[1]+a[1])*nn[1] for a in pr]
     ed = [[(a[0], y, a[1]) for a in pr] for y in (0, W)]+[[(a[0], 0, a[1]), (a[0], W, a[1])] for a in (pr[0], pr[-1], pr[-2])]+[[(pr[i][0], 0, pr[i][1]), (pr[i][0], W, pr[i][1])] for i in range(1, n-1) if (v[i]-v[i-1])*(v[i+1]-v[i]) < 0 and pr[i][0] < 0]
     S.title(236, 130, ISO); S.iso(fc, ed, (270, 60, 390, 124), vx=vx, vy=vy); FLAT.append((502, "TAIL COVER", out, [(bl, "앞으로 %.1f° 접음" % an)], rl))
-def lays(doc): doc.layers.add("숨은선", color=93, lineweight=25, linetype="DASHED2"); layer(doc)
+def lays(doc):
+    """선 종류는 출력 mm 로 정함: 숨은선 3 / 1.5, 절곡선 5 / 1.2 / 1 / 1.2 (굵게, 빨강), 중심선 7 / 1.2 / 1 / 1.2"""
+    doc.header["$LTSCALE"] = 1
+    for n, d, p in (("OT_HIDDEN", "숨은선 _ _ _", (3, -1.5)), ("OT_BEND", "절곡선 ____ _ ____", (5, -1.2, 1, -1.2)), ("OT_CENTER", "중심선 ___ . ___", (7, -1.2, 1, -1.2))): doc.linetypes.add(n, [sum(map(abs, p)), *p], description=d)
+    layer(doc); doc.layers.add("숨은선", color=93, lineweight=18, linetype="OT_HIDDEN"); b = doc.layers.get("절곡선"); b.dxf.linetype = "OT_BEND"; b.dxf.lineweight = 50; b.dxf.color = 1; doc.layers.get("중심선").dxf.linetype = "OT_CENTER"
 W_ = [(lambda d, x: long_(d, x, 407), 2.5), (lambda d, x: long_(d, x, 408), 2.5), (cover, 2.5), (lambda d, x: skirt(d, x, 304), 1.75), (lambda d, x: skirt(d, x, 104), 2.5), (chute, 2.5)]
+def ink(doc):
+    """PDF 색: 절곡선만 빨강, 나머지는 검정"""
+    for l in doc.layers: l.dxf.color = 1 if l.dxf.name == "절곡선" else 7
+    for b in doc.blocks:
+        for e in b:
+            if e.dxf.hasattr("color") and e.dxf.color not in (0, 256): e.dxf.color = 7
 def full(doc):
     """시트 아래에 온 크기 1:1 전개도만 따로 (바로 재거나 자르는 용)"""
     m = doc.modelspace(); y = -250; tx = lambda x, y, h, t: m.add_text(t, height=h, dxfattribs={"layer": "문자", "style": "OT_KOR"}).set_placement((x, y), align=TA.LEFT); tx(0, -120, 40, "전개도 실제 크기 1:1 (안쪽 R%g*, K %g*)" % (RI, KF)); x = 0
     for no, nm, out, bl, rl in FLAT:
         x_, y_ = [q[0] for q in out], [q[1] for q in out]; w = max(x_)-min(x_); q = lambda a: (x+a[0]-min(x_), y+a[1]-max(y_))
         m.add_lwpolyline([q(a) for a in out], close=True, dxfattribs={"layer": "외형선"}); tx(x, y+12, 14, "%s %s 1장. %s" % (no, nm, bl[0][1]))
-        for l, t in bl: m.add_line(q(l[0]), q(l[1]), dxfattribs={"layer": "절곡선"})
-        for l in rl: m.add_line(q(l[0]), q(l[1]), dxfattribs={"layer": "숨은선"})
+        for l, t in bl: m.add_line(q(l[0]), q(l[1]), dxfattribs={"layer": "절곡선", "ltscale": 2.5})
+        for l in rl: m.add_line(q(l[0]), q(l[1]), dxfattribs={"layer": "숨은선", "ltscale": 2.5})
         if w > 1000: y -= 230
         else: x += max(w, 420)+120
 def build(font):
@@ -230,6 +240,6 @@ if __name__ == "__main__":
     from ezdxf.addons.drawing.config import Configuration, ColorPolicy, BackgroundPolicy, LineweightPolicy
     with PdfPages(N_+".pdf") as pdf:
         for i, (f, k) in enumerate(W_):
-            d = make(F); lays(d); f(d, 0); fig = plt.figure(figsize=(420/25.4, 297/25.4)); ax = fig.add_axes([0, 0, 1, 1])
-            Frontend(RenderContext(d), MatplotlibBackend(ax), config=Configuration(color_policy=ColorPolicy.BLACK, background_policy=BackgroundPolicy.WHITE, lineweight_policy=LineweightPolicy.ABSOLUTE)).draw_layout(d.modelspace(), finalize=False)
-            ax.set_xlim(0, 420*k); ax.set_ylim(0, 297*k); ax.set_aspect("equal"); ax.axis("off"); pdf.savefig(fig); fig.savefig("/tmp/w/dt%d.png" % i, dpi=95); plt.close(fig)
+            d = make(F); lays(d); f(d, 0); ink(d); fig = plt.figure(figsize=(420/25.4, 297/25.4)); ax = fig.add_axes([0, 0, 1, 1])
+            Frontend(RenderContext(d), MatplotlibBackend(ax), config=Configuration(color_policy=ColorPolicy.COLOR, lineweight_scaling=1.8, background_policy=BackgroundPolicy.WHITE, lineweight_policy=LineweightPolicy.ABSOLUTE)).draw_layout(d.modelspace(), finalize=False)
+            ax.set_xlim(0, 420*k); ax.set_ylim(0, 297*k); ax.set_aspect("equal"); ax.axis("off"); pdf.savefig(fig); fig.savefig("/tmp/w/dt%d.png" % i, dpi=130); plt.close(fig)
