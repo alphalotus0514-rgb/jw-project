@@ -12,7 +12,7 @@ WL, WS = P.IN+P.OR, P.IN-P.OL             # 날개 폭 66.2, 16.2
 FL = LT-CUT                               # 날개가 접는 선에서 시작하는 자리 53.4
 deg = math.degrees
 def make(font):
-    doc = ezdxf.new("R2018", setup=True); doc.units = 4; doc.header["$LTSCALE"] = K*.4
+    doc = ezdxf.new("R2018", setup=["linetypes"]); doc.units = 4; doc.header["$LTSCALE"] = K*.4
     doc.styles.add("OT_KOR", font=font)
     for n, c, w, lt in (("외형선", 7, 50, "Continuous"), ("중심선", 11, 18, "CENTER2"), ("치수선", 140, 18, "Continuous"), ("문자", 141, 25, "Continuous"), ("가는선", 252, 18, "Continuous"), ("도면틀", 252, 25, "Continuous")): doc.layers.add(n, color=c, lineweight=w, linetype=lt)
     ds = doc.dimstyles.new("OT_1-8")

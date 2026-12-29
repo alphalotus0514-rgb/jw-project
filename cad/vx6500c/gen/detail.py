@@ -5,7 +5,7 @@ import sys
 from skirts import P, T, TA, OUT, F, make, math, os, ezdxf
 from shapely.geometry import Polygon, Point
 from flat import flat, RI, KF, layer
-FL20 = 20.0
+FL20 = 20.0; DS = "OT_1-3.5"
 class D_:
     """k: A3 출력 1:k. 좌표는 용지 mm, 모형 = 용지 × k"""
     def __init__(s, doc, x0, k, wd=420, dt=3.5): s.m = doc.modelspace(); s.x0 = x0; s.K = k; s.wd = wd; s.dt = dt
@@ -15,14 +15,14 @@ class D_:
         e = s.m.add_text(t, height=h*s.K, dxfattribs={"layer": "문자", "style": "OT_KOR"}).set_placement(s.p(q), align=a)
         if c: e.dxf.color = c
     def title(s, x, y, t, sub=""):
-        s.tx((x, y), 4, t); w = sum(4.9 if ord(c) > 255 else 2.6 for c in t); s.pl([(x, y-1.8), (x+w, y-1.8)], lay="가는선")
+        s.tx((x, y), 4, t); w = sum(5.5 if ord(c) > 255 else 3 for c in t); s.pl([(x, y-1.8), (x+w, y-1.8)], lay="가는선")
         if sub: s.tx((x+w+4, y), 3, sub)
     def _ov(s, lf): return {"dimlfac": lf, "dimscale": s.K, "dimtxt": s.dt, "dimasz": 2.6}
     def dim(s, a, b, base, ang=0, lf=1.0, text="<>", loc=None):
-        d = s.m.add_linear_dim(base=s.p(base), p1=s.p(a), p2=s.p(b), angle=ang, dimstyle="OT_1-8", override=s._ov(lf), text=text, dxfattribs={"layer": "치수선"})
+        d = s.m.add_linear_dim(base=s.p(base), p1=s.p(a), p2=s.p(b), angle=ang, dimstyle=DS, override=s._ov(lf), text=text, dxfattribs={"layer": "치수선"})
         if loc: d.set_location(s.p(loc))
         d.render()
-    def dal(s, a, b, off, lf=1.0): s.m.add_aligned_dim(p1=s.p(a), p2=s.p(b), distance=off*s.K, dimstyle="OT_1-8", override=s._ov(lf), dxfattribs={"layer": "치수선"}).render()
+    def dal(s, a, b, off, lf=1.0): s.m.add_aligned_dim(p1=s.p(a), p2=s.p(b), distance=off*s.K, dimstyle=DS, override=s._ov(lf), dxfattribs={"layer": "치수선"}).render()
     def ang(s, c, r, a0, a1, t, at): s.m.add_arc(s.p(c), r*s.K, a0, a1, dxfattribs={"layer": "치수선"}); s.tx(at, 3.5, t, TA.MIDDLE_CENTER, 40)
     def ld(s, a, b, t, right=True, h=3.5):
         c = (b[0]+(3 if right else -3), b[1]); n = math.dist(a, b); u = ((b[0]-a[0])/n, (b[1]-a[1])/n); s.pl([a, b, c], lay="치수선")
@@ -33,19 +33,19 @@ class D_:
         w = s.wd; d = w-420; R = lambda a, b, c, e, l: s.pl([(a+d, b), (c+d, b), (c+d, e), (a+d, e)], True, l); tc = lambda x, y, h, t, a=TA.LEFT: s.tx((x+d, y), h, t, a)
         s.pl([(0, 0), (w, 0), (w, 297), (0, 297)], True, "도면틀"); s.pl([(10, 10), (w-10, 10), (w-10, 287), (10, 287)], True, "도면틀_굵게")
         s.tx((16, 275), 7, "%s  %s" % (no, name)); s.tx((16, 266), 4, spec)
-        def cell(a, b, c, e, lab, val, h): R(a, b, c, e, "도면틀"); tc(a+1.5, e-2.6, 1.8, lab); val and tc((a+c)/2, (b+e)/2-1.2, h, val, TA.CENTER)
+        def cell(a, b, c, e, lab, val, h): R(a, b, c, e, "도면틀"); tc(a+1.5, e-3.1, 1.6, lab); val and tc((a+c)/2, (b+e)/2-1.2, h, val, TA.CENTER)
         R(270, 40, 350, 52, "도면틀"); K = s.K
         st = lambda r: [(*s.p((275+d, 44.6-r)), 0), (*s.p((284+d, 44.6-r)), 1), (*s.p((284+d, 44.6+r)), 0), (*s.p((275+d, 44.6+r)), 1)]
         hs = lambda lay, *ps: [h.paths.add_polyline_path(p, is_closed=True, flags=1 if n == 0 else 16) for h in [s.m.add_hatch(dxfattribs={"layer": lay})] for n, p in enumerate(ps)]
         for r in (2.4, 1.4): s.m.add_lwpolyline(st(r), format="xyb", close=True, dxfattribs={"layer": "로고"})
         hs("로고", st(2.4), st(1.4))
         for a, b, c, e in ((276.2, 47.3, 278.8, 49.8), (279.8, 47.3, 283.2, 50.2)): R(a, b, c, e, "로고2"); hs("로고2", [(*s.p(q), 0) for q in ((a+d, b), (c+d, b), (c+d, e), (a+d, e))])
-        tc(289, 47.6, 3.6, "ONE TOP CONVEYOR"); tc(289, 43, 2, "원탑콘베이어")
+        tc(289, 46.8, 3.3, "ONE TOP CONVEYOR"); s.m[-1].dxf.style = "OT_KORB"; tc(289, 42.4, 2, "원탑콘베이어")
         cell(350, 40, 410, 52, "도번 DWG NO.", "%s" % no, 3.6); cell(270, 28, 410, 40, "도명 TITLE", "VX6500C %s" % name, 3.6)
         for a, c, l, v, h in ((270, 298, "재질", "SS400", 2.8), (298, 319, "수량", qty, 3), (319, 342, "후처리", "미확정", 2.8), (342, 363, "중량", wt, 2.8), (363, 381, "척도", "1:1", 2.6)): cell(a, 10, c, 28, l, v, h)
-        cell(381, 10, 410, 28, "투상법", "", 2); s.pl([(384.5+d, 14), (391+d, 15.2), (391+d, 18.8), (384.5+d, 20)], True, "도면틀")
-        for r in (3, 1.6): s.m.add_circle(s.p((400+d, 17)), r*K, dxfattribs={"layer": "도면틀"})
-        tc(395.5, 11.8, 1.6, "제3각법", TA.CENTER); cell(220, 10, 236, 22, "작성", "", 3); cell(236, 10, 252, 22, "검도", "", 3); cell(252, 10, 270, 22, "일자", "2026-12-29", 1.8); R(270, 10, 410, 52, "도면틀_굵게")
+        cell(381, 10, 410, 28, "투상법", "", 2); s.pl([(384.5+d, 15.2), (391+d, 16.4), (391+d, 20), (384.5+d, 21.2)], True, "도면틀")
+        for r in (3, 1.6): s.m.add_circle(s.p((400+d, 18.2)), r*K, dxfattribs={"layer": "도면틀"})
+        tc(395.5, 11.4, 1.6, "제3각법", TA.CENTER); cell(220, 10, 236, 22, "작성", "", 3); cell(236, 10, 252, 22, "검도", "", 3); cell(252, 10, 270, 22, "일자", "2026-12-29", 1.8); R(270, 10, 410, 52, "도면틀_굵게")
         x = 270; y = 66                                                      # 부품표 (표제란 위)
         for r, row in enumerate((("NO", "품명", "규격", "수량"), (str(no), name, tk, qty))):
             a = x
@@ -113,7 +113,7 @@ def long_(doc, x0, no):
     U = (lambda u: u) if lg else (lambda u: w-u); e = bx(L)
     S.title(16, yp+w/k+(8 if lg else 14), "평면도")
     ic = fl+P.CUT*T/w; seg((LT, U(0)), (L, U(0)), yp); seg((L, U(0)), (L, U(w)), yp); seg((ic, U(w-T)), (LT, U(0)), yp); loop([(0, U(w)), (L, U(w)), (L, U(w-T)), (0, U(w-T))], yp)
-    S.dim((e, yp), (e, yp+w/k), (e+9, yp), 90, loc=None if lg else (e+7.2, yp-8))
+    S.dim((e, yp), (e, yp+w/k), (e+9, yp), 90, loc=None if lg else (e+7.2, yp-10))
     f = lambda x, z: (bx(x), yf+z/k); S.title(16, yf+H/k+6, "정면도")
     F_ = [(LT, 0), (L, 0), (L, H), (0, H)]+([(0, RS), (fl, RS)] if lg else [(0, P.RZ), (LT-P.TL, P.RZ)]); loop(F_, yf); seg((fl, RS), (L, RS), yf)
     z0 = RS if lg else P.RZ; b1 = fl if lg else LT-P.TL
@@ -125,8 +125,8 @@ def long_(doc, x0, no):
     # 우측면도: 앞이 왼쪽
     sx = e+(34 if lg else 40); c = lambda q: (sx+(q[0] if lg else w-q[0])/k, yf+q[1]/k); an = math.atan2(RS, w); n = (-math.sin(an), math.cos(an)); S.title(sx-6, yf+H/k+(15 if lg else 6), "우측면도")
     S.pl([c(q) for q in [(0, 0), (w, RS), (w, H), (w-T, H), (w-T, (w-T)*math.tan(an)+T/math.cos(an)), (T*n[0], T*n[1])]], True)
-    S.dim(c((0, 0)), c((w, 0)), (sx, yf-8), loc=None if lg else (sx+w/k+8, yf-6.2)); sd = 1 if lg else -1; b0 = sx+w/k if lg else sx
-    S.dim(c((w, 0)), c((w, RS)), (b0+sd*8, yf), 90, loc=(b0+sd*8-1.8, yf-8)); S.dim(c((w, 0)), c((w, H)), (b0+sd*16, yf), 90)
+    S.dim(c((0, 0)), c((w, 0)), (sx, yf-8), loc=None if lg else (sx+w/k+10.5, yf-6.2)); sd = 1 if lg else -1; b0 = sx+w/k if lg else sx
+    S.dim(c((w, 0)), c((w, RS)), (b0+sd*8, yf), 90, loc=(b0+sd*8-1.8, yf-10.5)); S.dim(c((w, 0)), c((w, H)), (b0+sd*16, yf), 90)
     ci = c((w, RS)); ia = v["안쪽각"]; S.ang(ci, 6, 90 if lg else 90-ia, 90+ia if lg else 90, "%.1f°" % ia, (ci[0]-sd*12.5, ci[1]+8))
     # 전개도
     S.title(16, yl+6, "전개도"); loop(pts, yl); seg(bl[0], bl[1], yl, "절곡선")
@@ -212,7 +212,9 @@ def cover(doc, x0):
     S.title(236, 130, ISO); S.iso(fc, ed, (270, 60, 390, 124), vx=vx, vy=vy); FLAT.append((502, "TAIL COVER", out, [(bl, "앞으로 %.1f° 접음" % an)], rl))
 def lays(doc):
     """선 종류는 출력 mm 로 정함: 숨은선 3 / 1.5, 절곡선 5 / 1.2 / 1 / 1.2 (굵게, 빨강), 중심선 7 / 1.2 / 1 / 1.2"""
-    doc.header["$LTSCALE"] = 1
+    doc.header["$LTSCALE"] = 1; doc.styles.add("OT_KORB", font="malgunbd.ttf" if doc.styles.get("OT_KOR").dxf.font == "malgun.ttf" else F)
+    doc.dimstyles.duplicate_entry("OT_1-8", DS); doc.dimstyles.remove("OT_1-8"); ds = doc.dimstyles.get(DS); ds.dxf.dimscale = 3.5; ds.dxf.dimtxt = 3.2; ds.dxf.dimasz = 2.6
+    ds.copy_to_header(doc); doc.header["$DIMSTYLE"] = DS; doc.header["$DIMLFAC"] = 1.0; doc.header["$TEXTSTYLE"] = "OT_KOR"   # 업체가 새로 찍는 치수도 실제 값이 나오게
     for n, d, p in (("OT_HIDDEN", "숨은선 _ _ _", (3, -1.5)), ("OT_BEND", "절곡선 ____ _ ____", (5, -1.2, 1, -1.2)), ("OT_CENTER", "중심선 ___ . ___", (7, -1.2, 1, -1.2))): doc.linetypes.add(n, [sum(map(abs, p)), *p], description=d)
     layer(doc); [doc.layers.add(n, color=c, lineweight=w) for n, c, w in (("도면틀_굵게", 253, 50), ("로고", 150, 25), ("로고2", 30, 25))]; doc.layers.add("숨은선", color=93, lineweight=18, linetype="OT_HIDDEN"); b = doc.layers.get("절곡선"); b.dxf.linetype = "OT_BEND"; b.dxf.lineweight = 50; b.dxf.color = 1; doc.layers.get("중심선").dxf.linetype = "OT_CENTER"
 W_ = [(lambda d, x: long_(d, x, 407), 3.5), (lambda d, x: long_(d, x, 408), 3.5), (cover, 2.5), (lambda d, x: skirt(d, x, 304), 1.75), (lambda d, x: skirt(d, x, 104), 2.5), (chute, 2.5)]
