@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """절곡도 (한 부품 한 장, 딱 보면 알게): 407, 408, 502, 304, 104, 406. 삼각법 정면도, 평면도, 우측면도 + 전개도(절곡선, 각도, 방향).
-확대도 없음 (주원 님). 전개도에는 치수 없음. 긴 407, 408은 가운데를 끊어 그리고, DXF 아래쪽에 온 길이 1:1 전개도를 둔다.  사용: python3 detail.py 출력폴더"""
+확대도 없음 (주원 님). 전개도에는 치수 없음. 긴 407, 408은 가운데를 끊어 그리고, DXF 아래쪽에 온 길이 1:1 전개도를 둔다.  사용: python3 detail.py 출력폴더 (407, 408만)"""
 import sys
 from skirts import P, T, TA, OUT, F, make, math, os, ezdxf
 from shapely.geometry import Polygon, Point
@@ -8,7 +8,7 @@ from flat import flat, RI, KF, layer
 FL20 = 20.0
 class D_:
     """k: A3 출력 1:k. 좌표는 용지 mm, 모형 = 용지 × k"""
-    def __init__(s, doc, x0, k): s.m = doc.modelspace(); s.x0 = x0; s.K = k
+    def __init__(s, doc, x0, k, wd=420, dt=3.5): s.m = doc.modelspace(); s.x0 = x0; s.K = k; s.wd = wd; s.dt = dt
     def p(s, q): return (s.x0+q[0]*s.K, q[1]*s.K)
     def pl(s, pts, closed=False, lay="외형선"): s.m.add_lwpolyline([s.p(q) for q in pts], close=closed, dxfattribs={"layer": lay, "ltscale": s.K})
     def tx(s, q, h, t, a=TA.LEFT, c=None):
@@ -17,7 +17,7 @@ class D_:
     def title(s, x, y, t, sub=""):
         s.tx((x, y), 4, t); w = sum(4.9 if ord(c) > 255 else 2.6 for c in t); s.pl([(x, y-1.8), (x+w, y-1.8)], lay="가는선")
         if sub: s.tx((x+w+4, y), 3, sub)
-    def _ov(s, lf): return {"dimlfac": lf, "dimscale": s.K, "dimtxt": 3.5, "dimasz": 2.6}
+    def _ov(s, lf): return {"dimlfac": lf, "dimscale": s.K, "dimtxt": s.dt, "dimasz": 2.6}
     def dim(s, a, b, base, ang=0, lf=1.0, text="<>", loc=None):
         d = s.m.add_linear_dim(base=s.p(base), p1=s.p(a), p2=s.p(b), angle=ang, dimstyle="OT_1-8", override=s._ov(lf), text=text, dxfattribs={"layer": "치수선"})
         if loc: d.set_location(s.p(loc))
@@ -29,9 +29,10 @@ class D_:
         s.m.add_solid([s.p(a), s.p((a[0]+2.6*u[0]-.45*u[1], a[1]+2.6*u[1]+.45*u[0])), s.p((a[0]+2.6*u[0]+.45*u[1], a[1]+2.6*u[1]-.45*u[0]))], dxfattribs={"layer": "치수선"})
         s.tx((c[0]+(1 if right else -1), c[1]-h/2), h, t, TA.LEFT if right else TA.RIGHT, 40)
     def frame(s, no, name, spec, note):
-        for r, l in (((0, 0, 420, 297), "도면틀"), ((10, 10, 410, 287), "도면틀"), ((270, 10, 410, 48), "도면틀"), ((270, 35, 410, 48), "도면틀"), ((270, 22, 410, 35), "도면틀")): s.pl([(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])], True, l)
+        w = s.wd
+        for r, l in (((0, 0, w, 297), "도면틀"), ((10, 10, w-10, 287), "도면틀"), ((w-150, 10, w-10, 48), "도면틀"), ((w-150, 35, w-10, 48), "도면틀"), ((w-150, 22, w-10, 35), "도면틀")): s.pl([(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])], True, l)
         s.tx((16, 275), 7, "%s  %s" % (no, name)); s.tx((16, 266), 4, spec)
-        s.tx((340, 41.5), 3.8, "ONE TOP CONVEYOR", TA.MIDDLE_CENTER); s.tx((340, 28.5), 3.8, "VX6500C  %s %s" % (no, name), TA.MIDDLE_CENTER); s.tx((340, 16), 3, "SS400 2.3t   1:1 (A3 1:%g)   2026-12-29" % s.K, TA.MIDDLE_CENTER)
+        s.tx((w-80, 41.5), 3.8, "ONE TOP CONVEYOR", TA.MIDDLE_CENTER); s.tx((w-80, 28.5), 3.8, "VX6500C  %s %s" % (no, name), TA.MIDDLE_CENTER); s.tx((w-80, 16), 3, "SS400 2.3t   1:1 (출력 1:%g)   2026-12-29" % s.K, TA.MIDDLE_CENTER)
         for i, t in enumerate(note): s.tx((16, 40-i*6.5), 3.2, t)
     def iso(s, faces, edges, box, vx=(.80, -.22), vy=(.55, .42), names=()):
         """입체: 면(3차원 다각형)에 가린 선은 빼고 그린다. x 오른쪽, y 뒤쪽, z 위"""
@@ -82,50 +83,37 @@ ISO = "입체 그림"; FLAT = []                                                
 NT = "안쪽 R%g*, K값 %g*로 펼침 (* 가정값). 업체 절곡기 값이 다르면 업체 값으로." % (RI, KF)
 def fold(q): return "절곡 %s" % q
 def long_(doc, x0, no):
-    """407, 408: 가운데를 끊은 삼면도 + 전개도"""
-    k = 2.5; S = D_(doc, x0, k); lg = no == 407; w = P.IN+P.OR if lg else P.IN-P.OL; L = 2389.5 if lg else 2189.5; H = P.SH_; RS, LT = P.RS, P.LT; fl = LT-P.CUT
+    """407, 408: 온 길이 1:1 삼면도 + 전개도 (끊지 않음)"""
+    k = 3.5; S = D_(doc, x0, k, 841, 3.2); lg = no == 407; w = P.IN+P.OR if lg else P.IN-P.OL; L = 2389.5 if lg else 2189.5; H = P.SH_; RS, LT = P.RS, P.LT; fl = LT-P.CUT
     pts, bl, v = flat(no); be = 180-v["안쪽각"]; way = "앞으로" if lg else "뒤로"; how = "%s %.1f° 접음" % (way, be)
-    S.frame(no, "TAIL SKIRT (%s)" % ("긴 쪽" if lg else "짧은 쪽"), "SS400 2.3t / 1EA", ["1. 왼쪽이 TAIL. 가운데는 끊어서 그림 (전체 길이 %g)." % L, "2. 전개도는 정면도와 같은 면이 보임.", "3. "+NT])
-    X1, X2 = 260.0, L-150; ox = 42; bx = lambda x: ox+(x/k if x <= X1 else X1/k+7+(x-X2)/k)
-    def seg(a, b, y, lay="외형선"):
-        """점 a, b (모형 x, 높이) 를 끊어서"""
-        if a[0] > b[0]: a, b = b, a
-        f = lambda q: (bx(q[0]), y+q[1]/k)
-        if a[0] < X1 and b[0] > X2: S.pl([f(a), f((X1, a[1]))], lay=lay); S.pl([f((X2, a[1])), f(b)], lay=lay)
-        else: S.pl([f(a), f(b)], lay=lay)
+    S.frame(no, "TAIL SKIRT (%s)" % ("긴 쪽" if lg else "짧은 쪽"), "SS400 2.3t / 1EA", ["1. 왼쪽이 TAIL. 모든 그림은 실제 크기 1:1.", "2. 전개도는 정면도와 같은 면이 보임.", "3. "+NT])
+    ox = 46; bx = lambda x: ox+x/k
+    def seg(a, b, y, lay="외형선"): S.pl([(bx(a[0]), y+a[1]/k), (bx(b[0]), y+b[1]/k)], lay=lay)
     def loop(P_, y):
         for a, b in zip(P_, P_[1:]+P_[:1]): seg(a, b, y)
-    def cut(y1, y2):
-        for x, d in ((X1, 0), (X2, 0)):
-            u = bx(x); m = (y1+y2)/2; S.pl([(u, y1-2.5), (u, m-1.6), (u-1.3, m-.7), (u+1.3, m+.7), (u, m+1.6), (u, y2+2.5)], lay="가는선")
-    yp, yf, yl = 214, 168, 118                                              # 평면도, 정면도 아래, 전개도 윗변
+    yp, yf, yl = 218, 164, 108                                              # 평면도, 정면도 아래, 전개도 윗변
     U = (lambda u: u) if lg else (lambda u: w-u); e = bx(L)
     S.title(16, yp+w/k+(8 if lg else 14), "평면도")
-    loop([(fl, U(w)), (LT, U(0)), (L, U(0)), (L, U(w))], yp); loop([(0, U(w)), (L, U(w)), (L, U(w-T)), (0, U(w-T))], yp); cut(yp, yp+w/k)
-    S.dim((e, yp), (e, yp+w/k), (e+9, yp), 90, loc=None if lg else (e+7.2, yp-7))
+    ic = fl+P.CUT*T/w; seg((LT, U(0)), (L, U(0)), yp); seg((L, U(0)), (L, U(w)), yp); seg((ic, U(w-T)), (LT, U(0)), yp); loop([(0, U(w)), (L, U(w)), (L, U(w-T)), (0, U(w-T))], yp)
+    S.dim((e, yp), (e, yp+w/k), (e+9, yp), 90, loc=None if lg else (e+7.2, yp-8))
     f = lambda x, z: (bx(x), yf+z/k); S.title(16, yf+H/k+6, "정면도")
-    F_ = [(LT, 0), (L, 0), (L, H), (0, H)]+([(0, RS), (fl, RS)] if lg else [(0, P.RZ), (LT-P.TL, P.RZ)]); loop(F_, yf); seg((fl, RS), (L, RS), yf); cut(yf, yf+H/k)
+    F_ = [(LT, 0), (L, 0), (L, H), (0, H)]+([(0, RS), (fl, RS)] if lg else [(0, P.RZ), (LT-P.TL, P.RZ)]); loop(F_, yf); seg((fl, RS), (L, RS), yf)
     z0 = RS if lg else P.RZ; b1 = fl if lg else LT-P.TL
     if lg: S.dim(f(0, z0), f(b1, z0), (ox, yf-8)); S.dim(f(b1, z0), f(LT, 0), (ox, yf-8))
     else: S.dim(f(0, z0), f(b1, z0), (ox, yf-8), loc=(ox-5, yf-6)); S.dim(f(b1, z0), f(LT, 0), (ox, yf-8))
-    S.dim(f(0, z0), f(LT, 0), (ox, yf-15)); S.dim(f(LT, 0), f(L, 0), (ox, yf-15), text="%g" % (L-LT)); S.dim(f(0, z0), f(L, 0), (ox, yf-22), text="%g" % L)
-    S.dim(f(0, z0), f(0, H), (ox-8, yf), 90, text="35.5" if lg else "18")
+    S.dim(f(0, z0), f(LT, 0), (ox, yf-16)); S.dim(f(LT, 0), f(L, 0), (ox, yf-16)); S.dim(f(0, z0), f(L, 0), (ox, yf-24))
+    S.dim(f(0, z0), f(0, H), (ox-8, yf), 90, text="<>" if lg else "18")
     if not lg: S.dim(f(LT, 0), f(0, z0), (ox-15, yf), 90, text="32")
     # 우측면도: 앞이 왼쪽
     sx = e+(34 if lg else 40); c = lambda q: (sx+(q[0] if lg else w-q[0])/k, yf+q[1]/k); an = math.atan2(RS, w); n = (-math.sin(an), math.cos(an)); S.title(sx-6, yf+H/k+(15 if lg else 6), "우측면도")
     S.pl([c(q) for q in [(0, 0), (w, RS), (w, H), (w-T, H), (w-T, (w-T)*math.tan(an)+T/math.cos(an)), (T*n[0], T*n[1])]], True)
     S.dim(c((0, 0)), c((w, 0)), (sx, yf-8), loc=None if lg else (sx+w/k+8, yf-6.2)); sd = 1 if lg else -1; b0 = sx+w/k if lg else sx
-    S.dim(c((w, 0)), c((w, RS)), (b0+sd*8, yf), 90, loc=(b0+sd*8-1.8, yf-7)); S.dim(c((w, 0)), c((w, H)), (b0+sd*16, yf), 90)
+    S.dim(c((w, 0)), c((w, RS)), (b0+sd*8, yf), 90, loc=(b0+sd*8-1.8, yf-8)); S.dim(c((w, 0)), c((w, H)), (b0+sd*16, yf), 90)
     ci = c((w, RS)); ia = v["안쪽각"]; S.ang(ci, 6, 90 if lg else 90-ia, 90+ia if lg else 90, "%.1f°" % ia, (ci[0]-sd*12.5, ci[1]+8))
     # 전개도
-    S.title(16, yl+6, "전개도 (절곡 1곳)"); loop(pts, yl); cut(yl-v["펼친폭"]/k, yl); seg(bl[0], bl[1], yl, "절곡선")
-    q = (bx(L)-22, yl+bl[0][1]/k); S.ld(q, (e+8, q[1]+6), how, h=4.2); S.tx((e+12, q[1]-3.5), 3.2, "(안쪽 각 %.1f°)" % ia)
-    # 입체
-    M = 330.0; fc = [[(LT, 0, 0), (M, 0, 0), (M, w, RS), (fl, w, RS)]]; wl = [(0, w, RS), (M, w, RS), (M, w, H), (0, w, H)] if lg else [(fl, w, RS), (M, w, RS), (M, w, H), (0, w, H), (0, w, P.RZ), (LT-P.TL, w, P.RZ)]
-    ed = [[*g, g[0]] for g in fc+[wl]]; S.title(306, 252, ISO+" (TAIL 끝)")
-    if lg: S.iso(fc+[wl], ed, (306, 206, 400, 246), vx=(.86, -.16), vy=(.55, .55))
-    else: S.iso(fc+[wl], ed, (306, 206, 400, 246), vx=(-.86, -.16), vy=(-.55, -.55))
-    S.tx((306, 200), 3, "앞에서 본 모양" if lg else "뒤에서 본 모양 (날개 쪽)"); FLAT.append((no, "TAIL SKIRT", pts, [(bl, how)], []))
+    S.title(16, yl+6, "전개도 (빨간 선에서 접음)"); loop(pts, yl); seg(bl[0], bl[1], yl, "절곡선")
+    q = (bx(L)-60, yl+bl[0][1]/k); S.ld(q, (e+8, q[1]+6), how, h=4.2); S.tx((e+12, q[1]-3.5), 3.2, "(안쪽 각 %.1f°)" % ia)
+    FLAT.append((no, "TAIL SKIRT", pts, [(bl, how)], []))
 def skirt(doc, x0, no):
     """104, 304: 앞면 + 위쪽 두 변을 뒤로 접은 날개 20"""
     up = no == 104; pts = [tuple(q) for q in (P.SKU if up else P.SKB)]; k = 2.5 if up else 1.75; S = D_(doc, x0, k); R = P.RU+T if up else P.RB-P.D; nm = "상곡 SKIRT" if up else "하곡 SKIRT"
@@ -209,29 +197,19 @@ def lays(doc):
     doc.header["$LTSCALE"] = 1
     for n, d, p in (("OT_HIDDEN", "숨은선 _ _ _", (3, -1.5)), ("OT_BEND", "절곡선 ____ _ ____", (5, -1.2, 1, -1.2)), ("OT_CENTER", "중심선 ___ . ___", (7, -1.2, 1, -1.2))): doc.linetypes.add(n, [sum(map(abs, p)), *p], description=d)
     layer(doc); doc.layers.add("숨은선", color=93, lineweight=18, linetype="OT_HIDDEN"); b = doc.layers.get("절곡선"); b.dxf.linetype = "OT_BEND"; b.dxf.lineweight = 50; b.dxf.color = 1; doc.layers.get("중심선").dxf.linetype = "OT_CENTER"
-W_ = [(lambda d, x: long_(d, x, 407), 2.5), (lambda d, x: long_(d, x, 408), 2.5), (cover, 2.5), (lambda d, x: skirt(d, x, 304), 1.75), (lambda d, x: skirt(d, x, 104), 2.5), (chute, 2.5)]
+W_ = [(lambda d, x: long_(d, x, 407), 3.5), (lambda d, x: long_(d, x, 408), 3.5), (cover, 2.5), (lambda d, x: skirt(d, x, 304), 1.75), (lambda d, x: skirt(d, x, 104), 2.5), (chute, 2.5)]
 def ink(doc):
     """PDF 색: 절곡선만 빨강, 나머지는 검정"""
     for l in doc.layers: l.dxf.color = 1 if l.dxf.name == "절곡선" else 7
     for b in doc.blocks:
         for e in b:
             if e.dxf.hasattr("color") and e.dxf.color not in (0, 256): e.dxf.color = 7
-def full(doc):
-    """시트 아래에 온 크기 1:1 전개도만 따로 (바로 재거나 자르는 용)"""
-    m = doc.modelspace(); y = -250; tx = lambda x, y, h, t: m.add_text(t, height=h, dxfattribs={"layer": "문자", "style": "OT_KOR"}).set_placement((x, y), align=TA.LEFT); tx(0, -120, 40, "전개도 실제 크기 1:1 (안쪽 R%g*, K %g*)" % (RI, KF)); x = 0
-    for no, nm, out, bl, rl in FLAT:
-        x_, y_ = [q[0] for q in out], [q[1] for q in out]; w = max(x_)-min(x_); q = lambda a: (x+a[0]-min(x_), y+a[1]-max(y_))
-        m.add_lwpolyline([q(a) for a in out], close=True, dxfattribs={"layer": "외형선"}); tx(x, y+12, 14, "%s %s 1장. %s" % (no, nm, bl[0][1]))
-        for l, t in bl: m.add_line(q(l[0]), q(l[1]), dxfattribs={"layer": "절곡선", "ltscale": 2.5})
-        for l in rl: m.add_line(q(l[0]), q(l[1]), dxfattribs={"layer": "숨은선", "ltscale": 2.5})
-        if w > 1000: y -= 230
-        else: x += max(w, 420)+120
 def build(font):
     FLAT.clear(); d = make(font); lays(d); x = 0; pos = []
-    for f, k in W_: f(d, x); pos.append((x, k)); x += 440*k
-    full(d); d.set_modelspace_vport(1800, center=(x/2, 0)); return d, pos
+    for f, k in W_: f(d, x); pos.append((x, k)); x += ((841 if k == 3.5 else 420)+20)*k
+    d.set_modelspace_vport(1800, center=(x/2, 0)); return d, pos
 if __name__ == "__main__":
-    N_ = os.path.join(OUT, "VX6500C_절곡도_6부품"); d, _ = build("malgun.ttf"); print("AUDIT", len(d.audit().errors)); d.saveas(N_+".dxf")
+    ALL = "all" in sys.argv; W_ = W_ if ALL else W_[:2]; N_ = os.path.join(OUT, "VX6500C_절곡도_6부품" if ALL else "VX6500C_407_408_절곡도"); d, _ = build("malgun.ttf"); print("AUDIT", len(d.audit().errors)); d.saveas(N_+".dxf")
     for no, nm, out, bl, rl in FLAT: print(no, nm, "펼친 크기 %.1f x %.1f" % tuple(max(q[i] for q in out)-min(q[i] for q in out) for i in (0, 1)))
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
@@ -240,6 +218,7 @@ if __name__ == "__main__":
     from ezdxf.addons.drawing.config import Configuration, ColorPolicy, BackgroundPolicy, LineweightPolicy
     with PdfPages(N_+".pdf") as pdf:
         for i, (f, k) in enumerate(W_):
-            d = make(F); lays(d); f(d, 0); ink(d); fig = plt.figure(figsize=(420/25.4, 297/25.4)); ax = fig.add_axes([0, 0, 1, 1])
+            wd = 841 if k == 3.5 else 420
+            d = make(F); lays(d); f(d, 0); ink(d); fig = plt.figure(figsize=(wd/25.4, 297/25.4)); ax = fig.add_axes([0, 0, 1, 1])
             Frontend(RenderContext(d), MatplotlibBackend(ax), config=Configuration(color_policy=ColorPolicy.COLOR, lineweight_scaling=1.8, background_policy=BackgroundPolicy.WHITE, lineweight_policy=LineweightPolicy.ABSOLUTE)).draw_layout(d.modelspace(), finalize=False)
-            ax.set_xlim(0, 420*k); ax.set_ylim(0, 297*k); ax.set_aspect("equal"); ax.axis("off"); pdf.savefig(fig); fig.savefig("/tmp/w/dt%d.png" % i, dpi=130); plt.close(fig)
+            ax.set_xlim(0, wd*k); ax.set_ylim(0, 297*k); ax.set_aspect("equal"); ax.axis("off"); pdf.savefig(fig); fig.savefig("/tmp/w/dt%d.png" % i, dpi=95); plt.close(fig)

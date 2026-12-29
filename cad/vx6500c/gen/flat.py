@@ -12,7 +12,7 @@ def flat(no):
     if long: pts = [(0, 0), (0, A), (xf(A), A), (LT, H), (L, H), (L, 0)]; xs = xf(A)
     else:
         m = RZ/TL; xw = lambda y: LT-TL+(y-(SH-RZ))/m; y1, y2 = A-ss, H-(B-ss)  # 벽과 날개가 곧은 곳의 끝
-        pts = [(0, 0), (0, SH-RZ), (LT-TL, SH-RZ), (xw(y1), y1), (xf(y2), y2), (LT, H), (L, H), (L, 0)]; xs = xw(y1)+(xf(y2)-xw(y1))*(yb-y1)/(y2-y1)
+        pts = [(0, 0), (0, SH-RZ), (LT-TL, SH-RZ), ((xw(yb)+xf(yb))/2, yb), (LT, H), (L, H), (L, 0)]; xs = (xw(yb)+xf(yb))/2   # 절곡선에서 한 번만 꺾이게 (차이 0.6 안쪽)
     # 검사: 다시 접어서 바깥 치수가 부품도와 같은지
     st = H-(A-ss)-ba; cx, cz = -(RI+T), A-ss                                # 벽 바깥 면 x=0, 아래로 z
     ex = cx+(RI+T)*math.cos(be)-st*math.sin(be); ez = cz+(RI+T)*math.sin(be)+st*math.cos(be)
