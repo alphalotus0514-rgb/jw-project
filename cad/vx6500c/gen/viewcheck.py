@@ -24,7 +24,7 @@ for r in P.allr:                                   # 표와 칸 머리의 수량
     if r[0][:1] != "#": continue
     k = "c"+r[0][1:]; sp = next((a[2] for g, a, kw in B.get(k, []) if g == "HEADER"), ""); pair = "대칭 1" in sp or ("짧은 쪽 1EA" in sp)
     if pair != (r[3] == "좌우 각1"): bad += 1; print("틀림 수량", r[0], r[3], sp)
-KS = {101: 6, 201: 8, 301: 2, 401: 8, 501: 3, 508: 2}
+KS = {101: 4, 201: 8, 301: 2, 401: 8, 501: 3, 508: 2}
 for no, key in ((101, "c3"), (201, "c2"), (301, "c7"), (401, "c1"), (501, "c11"), (508, "c43")):       # 마킹 부품은 마킹 면을 글로도 밝힘
     t = " ".join(str(a[2]) for g, a, kw in B[key] if g in ("TX", "HEADER")); m = any(g == "LY" and a[0] == "MARK" for g, a, kw in B[key])
     if not (m and ("마킹 면" in t or "면에 마킹" in t)): bad += 1; print("틀림 마킹 면 표시", no)
