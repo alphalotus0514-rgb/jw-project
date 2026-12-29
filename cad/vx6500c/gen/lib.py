@@ -2,7 +2,7 @@
 """Generate AutoLISP for 자동문 조립도 + 부품도, and a matplotlib preview."""
 import math, sys
 
-ACI = {"외형선": 7, "숨은선": 93, "중심선": 11, "가상선": 191, "치수선": 153, "문자": 141, "가는선": 252, "해치": 8, "3D": 7,
+ACI = {"외형선": 7, "숨은선": 93, "중심선": 11, "가상선": 191, "치수선": 140, "치수문자": 40, "문자": 141, "가는선": 252, "해치": 8, "3D": 7,
        "3D가는선": 252, "도면틀": 252, "도면틀_굵게": 253, "로고": 150, "로고2": 30, "레이저마킹": 40}       # 도면층 색 (R35, 캐드 어두운 배경 기준)
 def aci(n):
     """AutoCAD 색 번호 → 화면 색"""
@@ -236,7 +236,7 @@ def lisp_header(title):
   (setq *lay* m) (setvar "CLAYER" m))
 (command "_.-STYLE" "OT_KOR" "malgun.ttf" 0 1 0 "_N" "_N")
 (command "_.-STYLE" "OT_KORB" "malgunbd.ttf" 0 1 0 "_N" "_N")
-(foreach lt '("HIDDEN2" "CENTER2" "PHANTOM2")
+(foreach lt '("HIDDEN2" "CENTER2" "PHANTOM2" "BORDER2")
   (if (not (tblsearch "LTYPE" lt)) (command "_.-LINETYPE" "_L" lt "acadiso.lin" "")))
 (defun MKLAY (n c lw lt)
   (command "_.-LAYER" "_M" n "_C" c "" "_LW" lw "") (if lt (command "_L" lt "")) (command ""))
@@ -244,7 +244,7 @@ def lisp_header(title):
 (MKLAY "숨은선"      "93"  "0.25" "HIDDEN2")
 (MKLAY "중심선"      "11"  "0.18" "CENTER2")
 (MKLAY "가상선"      "191"  "0.18" "PHANTOM2")
-(MKLAY "치수선"      "153"  "0.18" nil)
+(MKLAY "치수선"      "140"  "0.18" nil)
 (MKLAY "문자"        "141"  "0.25" nil)
 (MKLAY "가는선"      "252"  "0.18" nil)
 (MKLAY "해치"        "8"  "0.18" nil)
@@ -254,8 +254,8 @@ def lisp_header(title):
 (MKLAY "도면틀_굵게" "253"  "0.50" nil)
 (MKLAY "로고"        "150"  "0.25" nil)
 (MKLAY "로고2"       "30" "0.25" nil)
-(MKLAY "레이저마킹"  "40"  "0.30" "PHANTOM2")
-(setvar "DIMCLRD" 0) (setvar "DIMCLRE" 0) (setvar "DIMCLRT" 141)
+(MKLAY "레이저마킹"  "40"  "0.40" "BORDER2")
+(setvar "DIMCLRD" 0) (setvar "DIMCLRE" 0) (setvar "DIMCLRT" 40)
 ;;; ===== end standard block =====
 (command "_.WIPEOUT" "_F" "_OFF")
 (setvar "DIMSCALE" (float *SC*)) (setvar "DIMTXT" @TXT@) (setvar "DIMASZ" @ASZ@) (setvar "DIMGAP" 0.8)
@@ -414,19 +414,19 @@ def preview(S, fn):
                 ax.plot([q[0], q[0]], [q[1], y + (1.5 if y > q[1] else -1.5)], COL["치수선"], lw=0.3, zorder=zz())
             ax.plot([p1[0], p2[0]], [y, y], COL["치수선"], lw=0.3, zorder=zz())
             t = (ov.replace("<>", "%g" % round(v, 1)) if ov else "%g" % round(v, 1)).replace("%%c", "Ø")
-            if len(d) > 5: ax.text(*d[5], t, fontsize=DIMTXT*3.9, ha="center", va="center", color=COL["문자"], zorder=zz())
-            else: ax.text((p1[0] + p2[0]) / 2, y + 0.8, t, fontsize=DIMTXT*3.9, ha="center", va="bottom", color=COL["문자"], zorder=zz())
+            if len(d) > 5: ax.text(*d[5], t, fontsize=DIMTXT*3.9, ha="center", va="center", color=COL["치수문자"], zorder=zz())
+            else: ax.text((p1[0] + p2[0]) / 2, y + 0.8, t, fontsize=DIMTXT*3.9, ha="center", va="bottom", color=COL["치수문자"], zorder=zz())
         elif kind == "dv":
             p1, p2, x, ov, v = d[:5]
             for q in (p1, p2):
                 ax.plot([q[0], x + (1.5 if x > q[0] else -1.5)], [q[1], q[1]], COL["치수선"], lw=0.3, zorder=zz())
             ax.plot([x, x], [p1[1], p2[1]], COL["치수선"], lw=0.3, zorder=zz())
             t = (ov.replace("<>", "%g" % round(v, 1)) if ov else "%g" % round(v, 1)).replace("%%c", "Ø")
-            if len(d) > 5: ax.text(*d[5], t, fontsize=DIMTXT*3.9, ha="center", va="center", rotation=90, color=COL["문자"], zorder=zz())
-            else: ax.text(x - 0.8, (p1[1] + p2[1]) / 2, t, fontsize=DIMTXT*3.9, ha="right", va="center", rotation=90, color=COL["문자"], zorder=zz())
+            if len(d) > 5: ax.text(*d[5], t, fontsize=DIMTXT*3.9, ha="center", va="center", rotation=90, color=COL["치수문자"], zorder=zz())
+            else: ax.text(x - 0.8, (p1[1] + p2[1]) / 2, t, fontsize=DIMTXT*3.9, ha="right", va="center", rotation=90, color=COL["치수문자"], zorder=zz())
         elif kind == "ld":
             pt, p2, p3, txt, dd = d
             ax.plot([pt[0], p2[0], p3[0]], [pt[1], p2[1], p3[1]], COL["치수선"], lw=0.4, zorder=zz())
             ax.text(p3[0] + (0.8 if dd == 1 else -0.8), p3[1] + 0.6, txt.replace("%%c", "Ø").replace("%%d", "°"), fontsize=DIMTXT*3.9,
-                    ha="left" if dd == 1 else "right", va="bottom", color=COL["문자"], zorder=zz())
+                    ha="left" if dd == 1 else "right", va="bottom", color=COL["치수문자"], zorder=zz())
     fig.savefig(fn, facecolor=BG)
