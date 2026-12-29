@@ -116,19 +116,19 @@ def sheet(doc, x0, no):
     S.tx((340, 45), 3.8, "ONE TOP CONVEYOR", TA.MIDDLE_CENTER); S.tx((340, 31), 3.8, "%d TAIL SKIRT (%s)" % (no, "긴 쪽" if long else "짧은 쪽"), TA.MIDDLE_CENTER); S.tx((340, 17), 3, "SS400 2.3t   1EA   1:1 (A3 1:8)   2026-12-29", TA.MIDDLE_CENTER)
 def build(font):
     doc = make(font); sheet(doc, 0, 407); sheet(doc, 440, 408); doc.set_modelspace_vport(297*K*1.1, center=(430*K, 148*K)); return doc
-N_ = os.path.join(OUT, "VX6500C_407_408_TAIL_SKIRT_상세")
-d = build("malgun.ttf"); print("AUDIT", len(d.audit().errors)); d.saveas(N_+".dxf")
-for no, L, w in ((407, 2389.5, WL), (408, 2189.5, WS)): print(no, "날개폭 %.1f 경사길이 %.1f 접는 각 %.1f 시작 %.1f" % (w, math.hypot(w, RS), 90+deg(math.atan2(RS, w)), FL))
-# PDF
-import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
-from matplotlib.backends.backend_pdf import PdfPages
-from ezdxf.addons.drawing import RenderContext, Frontend
-from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
-from ezdxf.addons.drawing.config import Configuration, ColorPolicy, BackgroundPolicy, LineweightPolicy
-from ezdxf.fonts import fonts
-F = os.environ.get("KFONT", "NanumGothic.ttf"); d = build(F)
-with PdfPages(N_+".pdf") as pdf:
-    for i in (0, 1):
-        fig = plt.figure(figsize=(420/25.4, 297/25.4)); ax = fig.add_axes([0, 0, 1, 1]); be = MatplotlibBackend(ax)
-        Frontend(RenderContext(d), be, config=Configuration(color_policy=ColorPolicy.BLACK, background_policy=BackgroundPolicy.WHITE, lineweight_policy=LineweightPolicy.ABSOLUTE)).draw_layout(d.modelspace(), finalize=False)
-        ax.set_xlim(i*440*K, (i*440+420)*K); ax.set_ylim(0, 297*K); ax.set_aspect("equal"); ax.axis("off"); pdf.savefig(fig); fig.savefig("/tmp/w/sk%d.png" % i, dpi=110); plt.close(fig)
+def topdf(d, path, n, png):
+    """A3 여러 장 PDF (흰 바탕 검정)"""
+    import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
+    from ezdxf.addons.drawing import RenderContext, Frontend
+    from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
+    from ezdxf.addons.drawing.config import Configuration, ColorPolicy, BackgroundPolicy, LineweightPolicy
+    with PdfPages(path) as pdf:
+        for i in range(n):
+            fig = plt.figure(figsize=(420/25.4, 297/25.4)); ax = fig.add_axes([0, 0, 1, 1]); be = MatplotlibBackend(ax)
+            Frontend(RenderContext(d), be, config=Configuration(color_policy=ColorPolicy.BLACK, background_policy=BackgroundPolicy.WHITE, lineweight_policy=LineweightPolicy.ABSOLUTE)).draw_layout(d.modelspace(), finalize=False)
+            ax.set_xlim(i*440*K, (i*440+420)*K); ax.set_ylim(0, 297*K); ax.set_aspect("equal"); ax.axis("off"); pdf.savefig(fig); fig.savefig(png % i, dpi=110); plt.close(fig)
+F = os.environ.get("KFONT", "wqy-zenhei.ttc")
+if __name__ == "__main__":
+    N_ = os.path.join(OUT, "VX6500C_407_408_TAIL_SKIRT_상세")
+    d = build("malgun.ttf"); print("AUDIT", len(d.audit().errors)); d.saveas(N_+".dxf"); topdf(build(F), N_+".pdf", 2, "/tmp/w/sk%d.png")
