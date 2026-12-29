@@ -20,7 +20,7 @@ def sheet(n, k, title, fname, sub, rows, nos, cols=2, mat="SS400", tk="2.3t"):
     for y0, y1, *cells in rows: row(q, y0, y1, *cells)
     R = [next(r for r in P_.allr if r[0] == "#%s" % INV[t]) for t in nos]; DONE.extend(nos)
     ztab(q, "헤드", 14, 52, cols=cols, rows=R)
-    note(q, CUTNOTE if cut else ["모든 부품 실제 크기 1:1 (mm).", "절곡, 롤 부품은 접은 뒤 모양과 치수. 전개는 업체에서.", "레이저마킹 층(노란 굵은 파선)은 절단 아님.", "제3각법. 본도와 대칭은 서로 뒤집은 모양.", "* 표시는 가정값."], 190, 50)
+    note(q, CUTNOTE if cut else ["모든 부품 실제 크기 1:1 (mm).", "절곡, 롤 부품은 접은 뒤 모양과 치수. 전개는 업체에서.", "레이저마킹 층(노란 굵은 일점쇄선)은 절단 아님.", "제3각법. 본도와 대칭은 서로 뒤집은 모양.", "* 표시는 가정값."], 190, 50)
     q.check("L%d %s" % (n, title))
     title_block(q, tk if cut else "레이저 %d (%s)" % (n, tk), "VX6500C 칩 컨베이어", mat, "1 SET", "미확정", "미산출", "1:1", DATE)
     save_plot(q, P_.PC + "레이저_%d_%s" % (n, fname), "VX6500C-R38-L%d" % n)
