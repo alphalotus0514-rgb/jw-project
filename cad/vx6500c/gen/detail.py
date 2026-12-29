@@ -117,7 +117,7 @@ def part(S, no, pts, bl, v, yh, yp, yf, yl):
     S.dim((e, yp), (e, yp+w/k), (e+5, yp), 90, loc=(e+(10 if lg else 11.5), yp+w/k/2), rot=0)
     f = lambda x, z: (bx(x), yf+z/k); S.title(16, yf+H/k+(4.5 if lg else 6.5), "정면도")
     loop([(LT, 0), (L, 0), (L, H), (0, H)]+([(0, RS), (fl, RS)] if lg else [(0, P.RZ), (LT-P.TL, P.RZ)]), yf); seg((fl, RS), (L, RS), yf); z0 = RS if lg else P.RZ; b1 = fl if lg else LT-P.TL; y1 = yf-7
-    S.dim(f(0, z0), f(b1, z0), (ox, y1), loc=(ox-5.5 if lg else ox-5, y1+1.9)); S.dim(f(b1, z0), f(LT, 0), (ox, y1), loc=(bx(LT)+6, y1+1.9) if lg else None)
+    S.dim(f(0, z0), f(b1, z0), (ox, y1), loc=(ox-5.5 if lg else ox-8, y1+1.9)); S.dim(f(b1, z0), f(LT, 0), (ox, y1), loc=(bx(LT)+6, y1+1.9) if lg else None)
     S.dim(f(0, z0), f(LT, 0), (ox, yf-14)); S.dim(f(LT, 0), f(L, 0), (ox, yf-14)); S.dim(f(0, z0), f(L, 0), (ox, yf-21))
     S.dim(f(0, z0), f(0, H), (ox-5, yf), 90, text="<>" if lg else "18", loc=(ox-10, yf+(H+z0)/2/k+(0 if lg else .3)), rot=0)
     if not lg: S.dim(f(LT, 0), f(0, z0), (ox-5, yf), 90, text="32", loc=(ox-10, yf+z0/2/k), rot=0)
