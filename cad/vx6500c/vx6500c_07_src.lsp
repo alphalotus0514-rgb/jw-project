@@ -66,7 +66,7 @@
 (MKLAY "도면틀_굵게" "253"  "0.50" nil)
 (MKLAY "로고"        "150"  "0.25" nil)
 (MKLAY "로고2"       "30" "0.25" nil)
-(MKLAY "레이저마킹"  "40"  "0.25" nil)
+(MKLAY "레이저마킹"  "40"  "0.25" "Continuous")
 (setvar "DIMCLRD" 0) (setvar "DIMCLRE" 0) (setvar "DIMCLRT" 40)
 ;;; ===== end standard block =====
 (command "_.WIPEOUT" "_F" "_OFF")
