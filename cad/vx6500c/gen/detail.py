@@ -115,17 +115,17 @@ def part(S, no, pts, bl, v, yh, yp, yf, yl):
     U = (lambda u: u) if lg else (lambda u: w-u); S.title(16, yp+w/k+4, "평면도")
     ic = fl+P.CUT*T/w; seg((LT, U(0)), (L, U(0)), yp); seg((L, U(0)), (L, U(w)), yp); seg((ic, U(w-T)), (LT, U(0)), yp); loop([(0, U(w)), (L, U(w)), (L, U(w-T)), (0, U(w-T))], yp)
     S.dim((e, yp), (e, yp+w/k), (e+5, yp), 90, loc=(e+(10 if lg else 11.5), yp+w/k/2), rot=0)
-    f = lambda x, z: (bx(x), yf+z/k); S.title(16, yf+H/k+(4.5 if lg else 6.5), "정면도")
+    f = lambda x, z: (bx(x), yf+z/k); S.title(16, yf+H/k+(6 if lg else 7.5), "정면도")
     loop([(LT, 0), (L, 0), (L, H), (0, H)]+([(0, RS), (fl, RS)] if lg else [(0, P.RZ), (LT-P.TL, P.RZ)]), yf); seg((fl, RS), (L, RS), yf); z0 = RS if lg else P.RZ; b1 = fl if lg else LT-P.TL; y1 = yf-7
     S.dim(f(0, z0), f(b1, z0), (ox, y1), loc=(ox-5.5 if lg else ox-8, y1+1.9)); S.dim(f(b1, z0), f(LT, 0), (ox, y1), loc=(bx(LT)+6, y1+1.9) if lg else None)
     S.dim(f(0, z0), f(LT, 0), (ox, yf-14)); S.dim(f(LT, 0), f(L, 0), (ox, yf-14)); S.dim(f(0, z0), f(L, 0), (ox, yf-21))
-    S.dim(f(0, z0), f(0, H), (ox-5, yf), 90, text="<>" if lg else "18", loc=(ox-10, yf+(H+z0)/2/k+(0 if lg else .3)), rot=0)
-    if not lg: S.dim(f(LT, 0), f(0, z0), (ox-5, yf), 90, text="32", loc=(ox-10, yf+z0/2/k), rot=0)
+    S.dim(f(0, z0), f(0, H), (ox-5, yf), 90, text="<>" if lg else "18", loc=(ox-10, yf+(H+z0)/2/k+(0 if lg else 3.4)), rot=0)
+    if not lg: S.dim(f(LT, 0), f(0, z0), (ox-5, yf), 90, text="32", loc=(ox-10, yf+.8), rot=0)
     # 우측면도: 앞이 왼쪽
     sx = e+(22 if lg else 40); c = lambda q: (sx+(q[0] if lg else w-q[0])/k, yf+q[1]/k); an = math.atan2(RS, w); n = (-math.sin(an), math.cos(an)); S.title(sx-4, yf+H/k+(8 if lg else 4.5), "우측면도")
     S.pl([c(q) for q in [(0, 0), (w, RS), (w, H), (w-T, H), (w-T, (w-T)*math.tan(an)+T/math.cos(an)), (T*n[0], T*n[1])]], True)
     S.dim(c((0, 0)), c((w, 0)), (sx, y1), loc=None if lg else (sx+w/k+9.5, y1), rot=None if lg else 0); sd = 1 if lg else -1; b0 = sx+w/k if lg else sx
-    S.dim(c((w, 0)), c((w, RS)), (b0+sd*4, yf), 90, loc=(b0+sd*8.6, yf-2.6), rot=0); S.dim(c((w, 0)), c((w, H)), (b0+sd*13, yf), 90, loc=(b0+sd*16.2, yf+H/2/k), rot=0)
+    S.dim(c((w, 0)), c((w, RS)), (b0+sd*4, yf), 90, loc=(b0+sd*8.6, yf-3.7), rot=0); S.dim(c((w, 0)), c((w, H)), (b0+sd*13, yf), 90, loc=(b0+sd*16.2, yf+H/2/k), rot=0)
     ci = c((w, RS)); ia = v["안쪽각"]; S.ang(ci, 3, 90 if lg else 90-ia, 90+ia if lg else 90, "%.1f°" % ia, (ci[0]-sd*8.5, ci[1]+3.6), 2.5)
     S.title(16, yl+4, "전개도"); loop(pts, yl); seg(bl[0], bl[1], yl, "절곡선"); q = (bx(L)-30, yl+bl[0][1]/k); how = "%s %.1f° 접음" % ("앞으로" if lg else "뒤로", be)
     S.ld(q, (e+5, q[1]+5), how, h=3.5); FLAT.append((no, "TAIL SKIRT", pts, [(bl, how)], []))
